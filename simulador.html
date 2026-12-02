@@ -1,0 +1,2549 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador ferroviari 1912</title>
+<style>
+  :root {
+    color-scheme: light;
+    --paper: #f2ecdf; --card: #fffdf8; --card-2: #f9f5ec; --card-3: #f3eee2;
+    --ink: #1d2124; --ink-2: #565d66; --ink-3: #8a8f96;
+    --line: #e5ddcc; --line-2: #d4c9b3;
+    --green: #1f4d3a; --green-2: #2a6650; --green-3: #e3efe8; --brass: #b8892d; --cream: #f7efd9;
+    --viatgers: #257de0; --mercaderies: #f47230;
+    --danger: #c62828; --danger-bg: #fdecec; --warn: #b77f00; --warn-bg: #fff4d6; --ok: #2e7d32; --ok-bg: #e6f3e7;
+    --violet: #5b3a8a; --info-bg: #e8f0fb;
+    --radius: 14px;
+    --shadow: 0 1px 2px rgba(50, 35, 10, .06), 0 6px 18px rgba(50, 35, 10, .07);
+    --serif: Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font-family: var(--sans); background: var(--paper); color: var(--ink); font-size: 14px; line-height: 1.45; }
+  button, select, input { font: inherit; color: inherit; }
+
+  /* ---------- capçalera ---------- */
+  .capcalera { position: relative; overflow: hidden; background: linear-gradient(135deg, #173a2c 0%, #1f4d3a 55%, #2a5a45 100%); color: var(--cream); padding: 18px 24px 22px; }
+  .capcalera::after { content: ""; position: absolute; left: 0; right: 0; bottom: 6px; height: 6px;
+    background: repeating-linear-gradient(90deg, rgba(247,239,217,.35) 0 3px, transparent 3px 14px); border-top: 2px solid rgba(247,239,217,.45); }
+  .capcalera .fila { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; position: relative; z-index: 1; }
+  .capcalera svg.logo { width: 92px; height: 44px; flex: none; }
+  .capcalera h1 { font-family: var(--serif); font-weight: 700; font-size: 26px; margin: 0; letter-spacing: .2px; }
+  .capcalera p { margin: 2px 0 0; color: rgba(247,239,217,.82); font-size: 13.5px; }
+  .capcalera .any { font-family: var(--serif); font-size: 13px; border: 1px solid rgba(247,239,217,.5); border-radius: 999px; padding: 2px 10px; margin-left: auto; color: rgba(247,239,217,.9); }
+
+  /* ---------- barra de control ---------- */
+  .controls { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px;
+    padding: 10px 24px; background: rgba(255,253,248,.95); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); box-shadow: 0 2px 10px rgba(50,35,10,.06); }
+  .grup { display: flex; align-items: center; gap: 6px; }
+  .grup + .grup { padding-left: 14px; border-left: 1px solid var(--line); }
+  .etiqueta-ctrl { font-size: 12px; color: var(--ink-2); font-weight: 600; text-transform: uppercase; letter-spacing: .4px; }
+  select.sel { appearance: none; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23565d66'/%3E%3C/svg%3E") no-repeat right 10px center;
+    border: 1px solid var(--line-2); border-radius: 8px; padding: 6px 28px 6px 10px; cursor: pointer; min-width: 150px; }
+  .seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: 9px; overflow: hidden; background: #fff; }
+  .seg button { border: 0; background: transparent; padding: 6px 12px; cursor: pointer; }
+  .seg button + button { border-left: 1px solid var(--line-2); }
+  .seg button[aria-pressed="true"] { background: var(--green); color: var(--cream); }
+  .btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line-2); background: #fff; border-radius: 9px; padding: 6px 11px; cursor: pointer; transition: background .15s, border-color .15s; white-space: nowrap; }
+  .btn:hover { background: var(--card-3); border-color: #c3b69b; }
+  .btn:active { transform: translateY(1px); }
+  .btn.primari { background: var(--green); border-color: var(--green); color: var(--cream); min-width: 132px; justify-content: center; }
+  .btn.primari:hover { background: var(--green-2); }
+  .btn.secundari { background: var(--cream); border-color: #d9c79c; }
+  .btn svg { width: 14px; height: 14px; }
+  .btn:focus-visible, .seg button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+  input[type=range].vel { width: 110px; accent-color: var(--green); }
+  .vel-text { font-size: 12.5px; color: var(--ink-2); min-width: 54px; }
+  .rellotge-real { display: inline-flex; align-items: center; gap: 8px; background: var(--green); color: var(--cream); border-radius: 10px; padding: 4px 12px 4px 6px; min-width: 150px; }
+  .rellotge-real svg { width: 30px; height: 30px; }
+  .rellotge-real .hora { font-size: 20px; font-weight: 700; letter-spacing: .3px; }
+  .rellotge-real .sub { font-size: 10.5px; opacity: .85; display: block; line-height: 1.1; }
+  .dreta { margin-left: auto; }
+
+  /* ---------- disposició ---------- */
+  main { padding: 16px 24px 48px; display: grid; gap: 16px; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); max-width: 1680px; margin: 0 auto; }
+  .ample { grid-column: 1 / -1; }
+  .meitat { grid-column: span 1; }
+  .fila2 { grid-column: 1 / -1; display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  @media (max-width: 1150px) { main { grid-template-columns: minmax(0, 1fr); } .fila2 { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 640px) { main, .controls { padding-left: 12px; padding-right: 12px; } .grup + .grup { border-left: 0; padding-left: 0; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px 16px; min-width: 0; }
+  .card > header { display: flex; align-items: center; gap: 10px; margin: -2px 0 10px; flex-wrap: wrap; }
+  .card h2 { font-family: var(--serif); font-size: 18px; margin: 0; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .card h2 .ico { font-size: 17px; }
+  .card h3 { font-size: 14px; margin: 12px 0 6px; }
+  .nota { color: var(--ink-2); font-size: 12.5px; }
+  .scroll { max-height: 360px; overflow: auto; }
+
+  /* ---------- xips d'estat ---------- */
+  .xips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .xip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; background: var(--card-3); border: 1px solid var(--line); font-size: 12.5px; white-space: nowrap; }
+  .xip b { font-weight: 700; }
+  .xip.perill { background: var(--danger-bg); border-color: #f2c4c4; color: #8e1c1c; }
+  .xip.ok { background: var(--ok-bg); border-color: #c5e2c7; color: #1f5d22; }
+  .xip.avis { background: var(--warn-bg); border-color: #f0d79b; color: #7a5600; }
+
+  /* ---------- mapa ---------- */
+  .mapa-caixa { position: relative; border-radius: 10px; overflow: hidden; border: 1px solid var(--line-2); background: #e9e2cf; }
+  #mapa { width: 100%; height: auto; display: block; touch-action: none; cursor: grab; }
+  #mapa.arrossegant { cursor: grabbing; }
+  .mapa-eines { position: absolute; top: 10px; right: 10px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+  .mapa-eines .btn { padding: 4px 9px; background: rgba(255,253,248,.92); }
+  .mapa-eines select.sel { min-width: 0; padding: 4px 26px 4px 8px; background-color: rgba(255,253,248,.92); }
+  .mapa-pista { position: absolute; left: 10px; bottom: 8px; font-size: 11.5px; color: #5a5040; background: rgba(255,253,248,.82); padding: 2px 8px; border-radius: 6px; }
+  .llegenda { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--ink-2); padding: 10px 2px 0; }
+  .llegenda span { display: inline-flex; align-items: center; gap: 6px; }
+  .llegenda i { display: inline-block; width: 16px; height: 9px; border-radius: 2px; }
+  /* ---------- línia de temps ---------- */
+  .linia-temps { position: relative; margin: 12px 4px 4px; height: 46px; }
+  .linia-temps .pista { position: absolute; left: 0; right: 0; top: 16px; height: 8px; border-radius: 999px; background: #e7dfcd; overflow: hidden; }
+  .linia-temps .fet { height: 100%; background: linear-gradient(90deg, #6f9c86, var(--green)); width: 0; }
+  .linia-temps input[type=range] { position: absolute; left: -7px; right: -7px; width: calc(100% + 14px); top: 8px; height: 24px; margin: 0; background: transparent; appearance: none; cursor: pointer; }
+  .linia-temps input[type=range]::-webkit-slider-runnable-track { background: transparent; height: 24px; }
+  .linia-temps input[type=range]::-moz-range-track { background: transparent; }
+  .linia-temps input[type=range]::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; margin-top: 4px; border-radius: 50%; background: #fff; border: 3px solid var(--green); box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+  .linia-temps input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 3px solid var(--green); }
+  .linia-temps .marca { position: absolute; top: 2px; transform: translateX(-50%); width: 14px; height: 14px; border: 0; padding: 0; background: none; cursor: pointer; z-index: 2; }
+  .linia-temps .marca::before { content: ""; position: absolute; left: 3px; top: 3px; width: 8px; height: 8px; transform: rotate(45deg); background: var(--danger); border: 1.5px solid #fff; box-shadow: 0 0 0 1px var(--danger); }
+  .linia-temps .marca.futur::before { opacity: .45; }
+  .linia-temps .hores { position: absolute; left: 0; right: 0; top: 30px; height: 14px; font-size: 10.5px; color: var(--ink-3); }
+  .linia-temps .hores span { position: absolute; transform: translateX(-50%); }
+
+  /* ---------- gràfic de marxa ---------- */
+  .grafic-caixa { position: relative; }
+  #grafic { width: 100%; height: auto; display: block; cursor: crosshair; }
+  .tooltip { position: absolute; pointer-events: none; z-index: 5; background: #fff; border: 1px solid var(--line-2); border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,.12); padding: 6px 9px; font-size: 12px; min-width: 150px; display: none; }
+  .tooltip .tt-hora { font-weight: 700; margin-bottom: 3px; }
+  .tooltip .tt-fila { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .tooltip .tt-fila i { display: inline-block; width: 12px; height: 2px; border-radius: 1px; }
+  .tooltip .tt-fila b { min-width: 52px; }
+  .llegenda-grafic { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--ink-2); margin-top: 6px; }
+  .llegenda-grafic span { display: inline-flex; align-items: center; gap: 6px; }
+  .llegenda-grafic i { display: inline-block; width: 18px; height: 2px; border-radius: 1px; }
+
+  /* ---------- taules i registres ---------- */
+  table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+  th, td { border-bottom: 1px solid #eee7d8; padding: 4px 7px; text-align: left; vertical-align: top; }
+  thead th { background: var(--card-2); position: sticky; top: 0; z-index: 1; font-weight: 600; color: #3e444b; }
+  tbody tr:hover td { background: #fbf6ea; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .perdut td { color: var(--danger); text-decoration: line-through; }
+  .perdut td.etiqueta { text-decoration: none; }
+  .entransit td { color: var(--ink-2); font-style: italic; }
+  .etq { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+  .etq.perdut { background: var(--danger); color: #fff; }
+  .etq.ok { background: var(--ok-bg); color: var(--ok); }
+  .etq.cami { background: #ece7dc; color: var(--ink-2); }
+  .filtres { display: inline-flex; gap: 4px; margin-left: auto; flex-wrap: wrap; }
+  .filtres button { border: 1px solid var(--line-2); background: #fff; border-radius: 999px; padding: 2px 10px; font-size: 12px; cursor: pointer; }
+  .filtres button[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: var(--cream); }
+  .ev { display: grid; grid-template-columns: 46px 24px minmax(0, 1fr); gap: 6px; padding: 5px 4px; border-bottom: 1px solid #f0eadc; align-items: start; font-size: 12.8px; }
+  .ev .h { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .ev .i { text-align: center; }
+  .ev.accident { background: var(--danger-bg); color: #8e1c1c; font-weight: 600; border-radius: 6px; }
+  .ev.avaria { background: var(--warn-bg); color: #6b4c00; border-radius: 6px; }
+  .ev.rebutjada { color: var(--violet); }
+  .ev.rellotge { color: var(--ink-2); }
+  .acc { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 8px; border: 1px solid #f2c4c4; background: var(--danger-bg); padding: 8px 10px; border-radius: 10px; margin-bottom: 8px; cursor: pointer; }
+  .acc:hover { border-color: var(--danger); }
+  .acc .boom { font-size: 22px; line-height: 1; }
+  .acc b { color: #8e1c1c; }
+  .cap-accident { display: flex; gap: 10px; align-items: center; color: var(--ok); background: var(--ok-bg); border-radius: 10px; padding: 10px 12px; }
+
+  /* ---------- llibretes ---------- */
+  .pestanyes { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
+  .pestanyes button { border: 1px solid transparent; border-bottom: 0; background: transparent; padding: 7px 14px; border-radius: 9px 9px 0 0; cursor: pointer; color: var(--ink-2); margin-bottom: -1px; }
+  .pestanyes button[aria-selected="true"] { background: var(--card); border-color: var(--line); color: var(--ink); font-weight: 700; }
+  .llibretes-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 12px; }
+  .llibreta { border: 1px solid var(--line); border-left: 4px solid var(--brass); border-radius: 10px; background: #fffef9; min-width: 0; display: flex; flex-direction: column; max-height: 560px; }
+  .llibreta > h3 { margin: 0; padding: 8px 12px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); background: var(--card-2); border-radius: 0 10px 0 0; font-size: 13.5px; }
+  .llibreta > h3 .rol { margin-left: auto; font-size: 11px; font-weight: 600; color: var(--ink-2); background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; }
+  .llibreta > .cos { overflow: auto; padding: 6px 10px 10px; }
+  .obj { border-collapse: collapse; width: 100%; }
+  .obj > tbody > tr > th { width: 1%; white-space: nowrap; background: transparent; position: static; color: #46505e; font-weight: 600; }
+  .buit { color: #9aa0a8; font-style: italic; }
+  ul.llista { margin: 0; padding-left: 16px; }
+  .maquinistes { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+  .maq { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: #fffef9; display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 8px; align-items: center; }
+  .maq svg { width: 64px; height: 30px; }
+  .maq .nom { font-weight: 700; }
+  .maq .estat { font-size: 12px; color: var(--ink-2); }
+
+  /* ---------- avaluació ---------- */
+  .aval-taula td, .aval-taula th { font-size: 12.8px; padding: 6px 8px; }
+  .aval-taula td.accs { min-width: 320px; }
+  .insignia { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 22px; padding: 0 7px; border-radius: 999px; font-weight: 700; font-size: 12px; }
+  .insignia.zero { background: var(--ok-bg); color: var(--ok); }
+  .insignia.mal { background: var(--danger); color: #fff; }
+  .mesura { display: inline-flex; gap: 2px; vertical-align: middle; margin-right: 6px; }
+  .mesura i { width: 8px; height: 12px; border-radius: 2px; background: #e5ddcc; }
+  .mesura i.ple { background: var(--green); }
+  .aval-protocol { display: flex; align-items: center; gap: 10px; margin: 14px 0 6px; }
+  .aval-protocol h3 { margin: 0; font-family: var(--serif); font-size: 16px; }
+
+  /* ---------- animacions del mapa ---------- */
+  .tren .fum { display: none; }
+  .tren.enMarxa .fum { display: inline; animation: fum 1.3s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+  .tren.enMarxa .fum.f2 { animation-delay: .43s; }
+  .tren.enMarxa .fum.f3 { animation-delay: .86s; }
+  @keyframes fum { 0% { transform: translate(0, 0) scale(.5); opacity: .85; } 100% { transform: translate(-16px, -20px) scale(2.1); opacity: 0; } }
+  .tren.enMarxa .radis { animation: gira .55s linear infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes gira { to { transform: rotate(360deg); } }
+  .tren .fumNegre { display: none; }
+  .tren.accidentat .fumNegre { display: inline; animation: fumNegre 2.2s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+  .tren.accidentat .fumNegre.f2 { animation-delay: .7s; }
+  .tren.accidentat .fumNegre.f3 { animation-delay: 1.4s; }
+  @keyframes fumNegre { 0% { transform: translate(0, 0) scale(.6); opacity: .8; } 100% { transform: translate(6px, -30px) scale(2.6); opacity: 0; } }
+  .avis-avaria { display: none; }
+  .avis-avaria.actiu { display: inline; animation: parpelleig 1s steps(2, start) infinite; }
+  @keyframes parpelleig { to { opacity: .25; } }
+  .explosio { animation: batec 0.9s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes batec { 0%, 100% { transform: scale(.92); } 50% { transform: scale(1.08); } }
+  .bandera-endavant .tela { animation: oneja .8s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: left center; }
+  @keyframes oneja { from { transform: skewY(-6deg) scaleX(.94); } to { transform: skewY(5deg) scaleX(1.04); } }
+  .caminant .cama1 { animation: pas .6s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: top center; }
+  .caminant .cama2 { animation: pas .6s ease-in-out infinite alternate-reverse; transform-box: fill-box; transform-origin: top center; }
+  @keyframes pas { from { transform: rotate(-22deg); } to { transform: rotate(22deg); } }
+  .agulla-moguda { animation: brillantor 1s ease-in-out infinite alternate; }
+  @keyframes brillantor { from { opacity: 1; } to { opacity: .55; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+  #telegrames td:nth-child(-n+4) { white-space: nowrap; }
+</style>
+</head>
+<body>
+<header class="capcalera">
+  <div class="fila">
+    <svg class="logo" id="logo" viewBox="-50 -30 100 36" aria-hidden="true"></svg>
+    <div>
+      <h1>Simulador de circulació ferroviària amb telègraf</h1>
+      <p>Línia A–E, minut a minut. El món sap on és cada tren; els actors només saben el que tenen escrit, el que reben i el que veuen.</p>
+    </div>
+    <span class="any">any 1912</span>
+  </div>
+</header>
+
+<div class="controls" role="toolbar" aria-label="Controls de la simulació">
+  <div class="grup">
+    <label class="etiqueta-ctrl" for="selEscenari">Escenari</label>
+    <select id="selEscenari" class="sel"></select>
+  </div>
+  <div class="grup">
+    <button class="btn" id="btnReinicia" title="Reinicia (tecla Inici)">⟲ Reinicia</button>
+    <button class="btn" id="btnPas1" title="Avança 1 minut (tecla →)">+1 minut</button>
+    <button class="btn" id="btnPas10" title="Avança 10 minuts (Maj + →)">+10 minuts</button>
+    <button class="btn primari" id="btnPlay" title="Reprodueix o fa pausa (barra d'espai)">▶ Reprodueix</button>
+    <input type="range" class="vel" id="velocitat" min="1" max="60" value="4" aria-label="Velocitat (minuts de simulació per segon)">
+    <span class="vel-text" id="velText">4 min/s</span>
+    <button class="btn" id="btnFinal" title="Fins al final (tecla Fi)">⏭ Fins al final</button>
+  </div>
+  <div class="grup">
+    <button class="btn secundari" id="btnAvalua">📊 Avalua tots els escenaris</button>
+  </div>
+  <div class="grup dreta">
+    <div class="rellotge-real" title="Rellotge bo: el de la central">
+      <svg id="iconaRellotge" viewBox="-20 -20 40 40" aria-hidden="true"></svg>
+      <div><span class="sub">Hora real</span><span class="hora" id="horaReal">06:30</span></div>
+    </div>
+  </div>
+</div>
+
+<main>
+  <section class="card ample" id="cardMapa">
+    <header>
+      <h2><span class="ico">🚂</span> La línia</h2>
+      <div class="xips" id="xips"></div>
+    </header>
+    <div class="mapa-caixa">
+      <svg id="mapa" role="img" aria-label="Mapa animat de la línia A–E amb els trens, les agulles, els rellotges, les banderes i el telègraf"></svg>
+      <div class="mapa-eines">
+        <label class="nota" for="selSegueix">Segueix</label>
+        <select id="selSegueix" class="sel"><option value="">tota la línia</option></select>
+        <button class="btn" id="btnZoomMes" title="Apropa" aria-label="Apropa">＋</button>
+        <button class="btn" id="btnZoomMenys" title="Allunya" aria-label="Allunya">－</button>
+        <button class="btn" id="btnZoomTot" title="Veure tota la línia" aria-label="Veure tota la línia">⤢</button>
+      </div>
+      <div class="mapa-pista">Ctrl + roda: zoom · arrossega: moure't · passa el ratolí per sobre d'un element per veure'n el detall</div>
+    </div>
+    <div class="linia-temps" id="liniaTemps" title="Arrossega per anar a qualsevol minut. Els rombes vermells són els accidents del dia.">
+      <div class="pista"><div class="fet" id="tempsFet"></div></div>
+      <div id="marquesTemps"></div>
+      <input type="range" id="tempsRange" min="390" max="750" value="390" step="1" aria-label="Minut de la simulació">
+      <div class="hores" id="horesTemps"></div>
+    </div>
+    <div class="llegenda" id="llegenda"></div>
+  </section>
+
+  <section class="card" id="cardGrafic">
+    <header>
+      <h2><span class="ico">📈</span> Gràfic de marxa</h2>
+      <span class="nota">Temps cap a la dreta, posició cap avall. Clica per anar a aquell minut.</span>
+    </header>
+    <div class="grafic-caixa"><svg id="grafic" role="img" aria-label="Gràfic de marxa: posició de cada tren al llarg del temps"></svg><div class="tooltip" id="tooltipGrafic" role="status"></div></div>
+    <div class="llegenda-grafic" id="llegendaGrafic"></div>
+  </section>
+
+  <section class="card" id="cardAccidents">
+    <header><h2><span class="ico">💥</span> Accidents</h2></header>
+    <div id="accidents" class="scroll"></div>
+  </section>
+
+  <div class="fila2">
+    <section class="card">
+      <header>
+        <h2><span class="ico">📜</span> Esdeveniments del món</h2>
+        <div class="filtres" id="filtreEv" role="group" aria-label="Filtre d'esdeveniments">
+          <button type="button" data-f="senseRellotges" aria-pressed="true">Sense rellotges</button>
+          <button type="button" data-f="incidencies" aria-pressed="false">Incidències</button>
+          <button type="button" data-f="tot" aria-pressed="false">Tot</button>
+        </div>
+      </header>
+      <div id="esdeveniments" class="scroll"></div>
+    </section>
+    <section class="card">
+      <header>
+        <h2><span class="ico">📨</span> Telegrames i missatgers</h2>
+        <div class="filtres" id="filtreTel" role="group" aria-label="Filtre de telegrames">
+          <button type="button" data-f="tots" aria-pressed="true">Tots</button>
+          <button type="button" data-f="transit" aria-pressed="false">En camí</button>
+          <button type="button" data-f="perduts" aria-pressed="false">Perduts</button>
+          <button type="button" data-f="missatgers" aria-pressed="false">A peu</button>
+        </div>
+      </header>
+      <div id="telegrames" class="scroll"></div>
+    </section>
+  </div>
+
+  <section class="card ample">
+    <header>
+      <h2><span class="ico">📒</span> Llibretes i pissarra</h2>
+      <span class="nota">El que recorda cada actor: el que no està escrit no existeix. Les llistes que creixen surten amb l'entrada més nova a dalt.</span>
+    </header>
+    <div class="pestanyes" id="tabsLlibretes" role="tablist" aria-label="Llibretes"></div>
+    <div id="llibretes"></div>
+  </section>
+
+  <section class="card ample" id="avaluacioWrap">
+    <header>
+      <h2><span class="ico">📊</span> Avaluació</h2>
+      <button class="btn secundari dreta" id="btnAvalua2">Avalua tots els escenaris</button>
+    </header>
+    <div id="avaluacio" class="nota">Executa els 6 escenaris amb el nostre protocol, de 06:30 a 12:30 i sense animació.</div>
+  </section>
+</main>
+
+<script id="nucli">
+"use strict";
+/* ==========================================================================
+   NUCLI DE LA SIMULACIÓ (sense DOM: es pot executar des de Node)
+   Blocs: CONFIG, DADES, MON, ACTORS_NOSTRE, AVALUACIO
+   ========================================================================== */
+/* ==========================================================================
+   CONFIG
+   Constants que es poden canviar. Les del protocol (I9, I10, I11) les reben
+   els actors com a coneixement fix en crear-se; la resta són del món.
+   ========================================================================== */
+const CONFIG = {
+  INICI: 6 * 60 + 30,                 // 06:30 [M14]
+  FI: 12 * 60 + 30,                   // 12:30 [M14]
+
+  // --- Protocol nostre (interpretacions de la secció 4) ---
+  TEMPS_CONVENI_MIN: 15,              // [I11] minuts d'espera abans d'enviar «no ha arribat»
+  SINCRONITZACIO_CADA_MIN: 60,        // [I10] cada quant la central envia l'hora
+  PRIMERA_SINCRONITZACIO: 6 * 60 + 30,// [I10] primera hora enviada (06:30)
+  REENVIAR_SI_NO_RESPOSTA_MIN: null,  // [I9] null = ningú no reenvia res
+
+  // --- Món (secció 5 i Annex A) ---
+  TEMPS_TELEGRAMA_MIN: 2,             // [M2]
+  TEMPS_VERBAL_MIN: 1,                // [M2]
+  VELOCITAT_MISSATGER_KMH: 5,         // [M2, I11]
+  MINUTS_APARICIO_ABANS: 10,          // [M9]
+  MINUTS_A_COTXERES: 5,               // [M10, I17]
+  ATURADA_MINIMA_MIN: 1,              // Annex A: mínim 1 minut aturat
+  POSICIO_INICIAL_AGULLES: '1',       // [AFEGIT-MÓN] totes les agulles comencen a la via 1
+
+  // --- Escenaris ---
+  T102_APAREIX_AMB_RETARD: 8 * 60 + 20,   // [M11] escenari 2: T102 apareix a E a les 08:20, llest
+  AVARIA_DES_DE: 9 * 60,                  // [M12] primer tren que surt cap a D-E a partir de les 09:00
+  AVARIA_TRAM: 'D-E',
+  AVARIA_DURADA_MIN: 60,                  // [M12]
+  TELEGRAF_CAIGUT_ESTACIO: 'C',           // [M3]
+  TELEGRAF_CAIGUT_DES_DE: 8 * 60,         // [M3] inclòs
+  TELEGRAF_CAIGUT_FINS: 9 * 60 + 30,      // [M3] exclòs
+  RELLOTGE_AVANCAT_ESTACIO: 'E',          // [M13]
+  RELLOTGE_AVANCAT_MIN: 10,               // [M13]
+};
+
+/* ==========================================================================
+   DADES (mapa, horari, escenaris)
+   ========================================================================== */
+function hm(text) { const [h, m] = text.split(':').map(Number); return h * 60 + m; }
+function fmt(min) {
+  if (min === null || min === undefined) return '—';
+  const m = ((Math.round(min) % 1440) + 1440) % 1440;
+  return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+}
+function copia(obj) { return obj === undefined ? undefined : JSON.parse(JSON.stringify(obj)); }
+function congela(obj) {
+  if (obj && typeof obj === 'object') { Object.freeze(obj); for (const k of Object.keys(obj)) congela(obj[k]); }
+  return obj;
+}
+
+const DADES = {
+  // costats: on hi ha agulla (les terminals només en tenen una)
+  estacions: [
+    { id: 'A', km: 0,  vies: ['1', '2', '3'], viaMorta: null,                      costats: ['est'] },
+    { id: 'B', km: 6,  vies: ['1', '2'],      viaMorta: { id: 'M', costat: 'est' },  costats: ['oest', 'est'] },
+    { id: 'C', km: 16, vies: ['1', '2'],      viaMorta: null,                      costats: ['oest', 'est'] },
+    { id: 'D', km: 24, vies: ['1', '2'],      viaMorta: { id: 'M', costat: 'oest' }, costats: ['oest', 'est'] },
+    { id: 'E', km: 36, vies: ['1', '2', '3'], viaMorta: null,                      costats: ['oest'] },
+  ],
+  // vies: ['1','2'] = doble (via 1 cap a l'est, via 2 cap a l'oest); ['U'] = via única
+  // minuts: V = viatgers, M = mercaderies
+  trams: [
+    { id: 'A-B', oest: 'A', est: 'B', km: 6,  vies: ['1', '2'], minuts: { V: 8,  M: 12 } },
+    { id: 'B-C', oest: 'B', est: 'C', km: 10, vies: ['U'],      minuts: { V: 13, M: 20 } },
+    { id: 'C-D', oest: 'C', est: 'D', km: 8,  vies: ['1', '2'], minuts: { V: 10, M: 16 } },
+    { id: 'D-E', oest: 'D', est: 'E', km: 12, vies: ['U'],      minuts: { V: 15, M: 24 } },
+  ],
+  // Horari de viatgers: [estació, arribada, sortida]
+  horari: {
+    T101: [['A', null, '07:00'], ['B', '07:08', '07:10'], ['C', '07:23', '07:25'], ['D', '07:35', '07:37'], ['E', '07:52', null]],
+    T102: [['E', null, '07:55'], ['D', '08:10', '08:12'], ['C', '08:22', '08:24'], ['B', '08:37', '08:39'], ['A', '08:47', null]],
+    T103: [['A', null, '08:15'], ['B', '08:23', '08:40'], ['C', '08:53', null]],
+    T104: [['C', null, '09:10'], ['B', '09:23', '09:25'], ['A', '09:33', null]],
+    T105: [['A', null, '09:30'], ['B', '09:38', '09:40'], ['C', '09:53', '09:55'], ['D', '10:05', '10:07'], ['E', '10:22', null]],
+    T106: [['E', null, '09:30'], ['D', '09:45', '09:47'], ['C', '09:57', '09:59'], ['B', '10:12', '10:14'], ['A', '10:22', null]],
+    T107: [['A', null, '11:00'], ['B', '11:08', '11:10'], ['C', '11:23', '11:25'], ['D', '11:35', '11:37'], ['E', '11:52', null]],
+    T108: [['E', null, '11:00'], ['D', '11:15', '11:17'], ['C', '11:27', '11:29'], ['B', '11:42', '11:44'], ['A', '11:52', null]],
+  },
+  // Mercaderies fora d'horari. «apareix» i «via» només els fa servir el món [M9].
+  mercaderies: {
+    M201: { origen: 'B', desti: 'E', apareix: '07:30', via: 'M' },
+    M202: { origen: 'E', desti: 'A', apareix: '10:00', via: null },
+  },
+  escenaris: [
+    { id: 1, nom: 'Normal',          retardT102: false, avaria: false, telegrafCaigut: false, rellotgeAvancat: false },
+    { id: 2, nom: 'Retard',          retardT102: true,  avaria: false, telegrafCaigut: false, rellotgeAvancat: false },
+    { id: 3, nom: 'Avaria',          retardT102: false, avaria: true,  telegrafCaigut: false, rellotgeAvancat: false },
+    { id: 4, nom: 'Telègraf caigut', retardT102: false, avaria: false, telegrafCaigut: true,  rellotgeAvancat: false },
+    { id: 5, nom: 'Rellotge',        retardT102: false, avaria: false, telegrafCaigut: false, rellotgeAvancat: true },
+    { id: 6, nom: 'Tot alhora',      retardT102: true,  avaria: true,  telegrafCaigut: true,  rellotgeAvancat: true },
+  ],
+};
+
+// Índexs i ajudes sobre el mapa (dades fixes, no estat)
+const EST = {}; DADES.estacions.forEach((e, i) => { EST[e.id] = Object.assign({ idx: i }, e); });
+const TRAM = {}; DADES.trams.forEach(t => { TRAM[t.id] = t; });
+const ORDRE_ESTACIONS = DADES.estacions.map(e => e.id);
+function tramEntre(a, b) { return DADES.trams.find(t => (t.oest === a && t.est === b) || (t.oest === b && t.est === a)) || null; }
+function sentitEntre(a, b) { return EST[b].idx > EST[a].idx ? 'est' : 'oest'; }
+function viaDelTram(tram, sentit) { return tram.vies.length === 2 ? (sentit === 'est' ? '1' : '2') : 'U'; }
+function nomViaTram(v) { return v === 'U' ? 'via única' : 'via ' + v; }
+function tipusTren(id) { return id[0] === 'M' ? 'M' : 'V'; }
+
+// Ruta i horari en minuts de cada tren (dades fixes)
+function rutaTren(id) {
+  if (DADES.horari[id]) return DADES.horari[id].map(f => f[0]);
+  const m = DADES.mercaderies[id];
+  const i0 = EST[m.origen].idx, i1 = EST[m.desti].idx, pas = i1 > i0 ? 1 : -1, r = [];
+  for (let i = i0; i !== i1 + pas; i += pas) r.push(ORDRE_ESTACIONS[i]);
+  return r;
+}
+const TRENS_IDS = Object.keys(DADES.horari).concat(Object.keys(DADES.mercaderies));
+
+/* Coneixement estàtic que reben els actors en crear-se (còpia congelada).
+   Només hi ha el mapa, l'horari, els destins dels mercaderies i els paràmetres
+   del protocol. No hi ha res de l'escenari (retards, avaries, línies caigudes). */
+function coneixementEstatic() {
+  const horari = {};
+  for (const id of Object.keys(DADES.horari)) {
+    horari[id] = DADES.horari[id].map(f => ({ estacio: f[0], arribada: f[1] ? hm(f[1]) : null, sortida: f[2] ? hm(f[2]) : null }));
+  }
+  const mercaderies = {};
+  for (const id of Object.keys(DADES.mercaderies)) mercaderies[id] = { origen: DADES.mercaderies[id].origen, desti: DADES.mercaderies[id].desti };
+  return congela(copia({
+    estacions: DADES.estacions.map(e => ({ id: e.id, km: e.km, vies: e.vies, viaMorta: e.viaMorta, costats: e.costats })),
+    ordreEstacions: ORDRE_ESTACIONS,
+    trams: DADES.trams,
+    horari,
+    mercaderies,
+    trens: TRENS_IDS,
+    parametres: {
+      TEMPS_CONVENI_MIN: CONFIG.TEMPS_CONVENI_MIN,
+      SINCRONITZACIO_CADA_MIN: CONFIG.SINCRONITZACIO_CADA_MIN,
+      PRIMERA_SINCRONITZACIO: CONFIG.PRIMERA_SINCRONITZACIO,
+      REENVIAR_SI_NO_RESPOSTA_MIN: CONFIG.REENVIAR_SI_NO_RESPOSTA_MIN,
+    },
+  }));
+}
+/* ==========================================================================
+   MON
+   L'únic que sap la veritat: hora real, trens, vies, agulles, rellotges,
+   avaries, telegrames (també els perduts), missatgers i banderes.
+   Cicle d'un minut [M1]:
+     (1) lliura els missatges d'aquest minut (i aparicions / retirades)
+     (2) cada actor rep la seva percepció i decideix (tots amb la mateixa foto)
+     (3) aplica les accions (comprovant que l'actor les pot fer)
+     (4) mou els trens (sortides, marxa, arribades)
+     (5) detecta els accidents al tram; missatgers; les agulles queden posades
+   ========================================================================== */
+function cmp(a, b) { return a < b ? -1 : a > b ? 1 : 0; }
+function fmtKm(km) { return String(Math.round(km * 10) / 10).replace('.', ','); }
+
+// Quines accions pot fer cada rol (el món ho comprova a la fase 3)
+const PERMISOS = {
+  central:    ['telegrama', 'apuntar'],
+  cap:        ['telegrama', 'verbal', 'missatger', 'posar_rellotge', 'apuntar'],
+  operari:    ['verbal', 'moure_agulla', 'apuntar'],
+  banderes:   ['verbal', 'bandera', 'apuntar'],
+  maquinista: ['sortir', 'apuntar'],
+};
+
+class Mon {
+  constructor(escenariId) {
+    this.escenari = DADES.escenaris.find(e => e.id === Number(escenariId));
+    if (!this.escenari) throw new Error('Escenari desconegut: ' + escenariId);
+    this.t = CONFIG.INICI;             // minut que es simularà al pas següent
+    this.ultimMinut = null;            // darrer minut simulat
+    this.acabat = false;
+    this.trens = {};
+    this.agulles = {};
+    this.desfasament = {};             // rellotge de l'estació = hora real + desfasament
+    this.banderes = {};
+    this.telegrames = [];              // registre de tots els telegrames (també els perduts)
+    this.verbals = [];
+    this.missatgers = [];
+    this.esdeveniments = [];
+    this.accidents = [];
+    this.bustia = {};                  // missatges lliurats aquest minut, per actor
+    this.pendents = [];                // missatges en camí {tArribada, a, missatge}
+    this.sortidesDelMinut = [];
+    this.agullesOrdenades = [];
+    this.agullesMogudesUltimMinut = [];
+    this.avariaAssignada = false;
+    this.seq = 0;
+    // [AFEGIT] A15 (només hi ha central al protocol nostre): via d'arribada de cada tren que ja té «pot sortir»
+    this.ordresHaDAnar = {};           // tren -> { T, Z } segons l'últim «ha d'anar» de la central
+    this.viesDonades = {};             // 'estació|via' -> tren que hi arribarà
+
+    for (const e of DADES.estacions) {
+      this.desfasament[e.id] = 0;
+      this.banderes[e.id] = { estat: 'atura', tren: null };
+      for (const c of e.costats) {
+        this.agulles[e.id + '-' + c] = { estacio: e.id, costat: c, posicio: CONFIG.POSICIO_INICIAL_AGULLES, movent: false };
+      }
+    }
+    if (this.escenari.rellotgeAvancat) this.desfasament[CONFIG.RELLOTGE_AVANCAT_ESTACIO] = CONFIG.RELLOTGE_AVANCAT_MIN; // [M13]
+
+    for (const id of TRENS_IDS) {
+      const ruta = rutaTren(id), tipus = tipusTren(id);
+      let apareix, viaAparicio = null, arribadaHorari = null, sortidaHorari = null;
+      if (tipus === 'V') {
+        const h = DADES.horari[id];
+        sortidaHorari = hm(h[0][2]);
+        arribadaHorari = hm(h[h.length - 1][1]);
+        apareix = sortidaHorari - CONFIG.MINUTS_APARICIO_ABANS;                                   // [M9]
+        if (id === 'T102' && this.escenari.retardT102) apareix = CONFIG.T102_APAREIX_AMB_RETARD;   // [M11]
+      } else {
+        apareix = hm(DADES.mercaderies[id].apareix);                                              // [M9]
+        viaAparicio = DADES.mercaderies[id].via;
+      }
+      this.trens[id] = {
+        id, tipus, ruta, origen: ruta[0], desti: ruta[ruta.length - 1], sentit: sentitEntre(ruta[0], ruta[1]),
+        apareix, viaAparicio, arribadaHorari, sortidaHorari,
+        estat: 'pendent',              // pendent | estacio | tram | cotxeres
+        estacio: null, via: null, tAturat: null,
+        tram: null, viaTram: null, pas: null, pos: null, origenTram: null,
+        tSortida: null, tArribadaFinal: null, arribaAra: false,
+        accidentat: false, avariat: false, avariaFins: null, avariaPendent: false, avisEspera: false,
+      };
+    }
+    this.actors = crearActors(coneixementEstatic());
+    this.actorsPerId = {};
+    for (const a of this.actors) this.actorsPerId[a.id] = a;
+  }
+
+  /* ---------- consultes del món (només per al món i per a la UI) ---------- */
+  llistaTrens() { return Object.keys(this.trens).sort(cmp).map(id => this.trens[id]); }
+  rellotge(est) { return this.t + this.desfasament[est]; }
+  rellotgeMostrat(est) { return (this.ultimMinut === null ? this.t : this.ultimMinut) + this.desfasament[est]; }
+  liniaCaiguda(est, t) {
+    return this.escenari.telegrafCaigut && est === CONFIG.TELEGRAF_CAIGUT_ESTACIO &&
+      t >= CONFIG.TELEGRAF_CAIGUT_DES_DE && t < CONFIG.TELEGRAF_CAIGUT_FINS;                       // [M3]
+  }
+  trensA(est, via) { return this.llistaTrens().filter(tr => tr.estat === 'estacio' && tr.estacio === est && (via === undefined || tr.via === via)); }
+  viaLliure(est, via) { return this.trensA(est, via).length === 0; }
+  posicionsAgulla(est, costat) {
+    const e = EST[est];
+    return e.vies.concat(e.viaMorta && e.viaMorta.costat === costat ? [e.viaMorta.id] : []);
+  }
+  kmDe(tr) { const tram = TRAM[tr.tram]; return EST[tram.oest].km + tr.pos * tram.km; }
+  esdeveniment(tipus, text) { this.esdeveniments.push({ t: this.t, tipus, text }); }
+  accident(tipus, lloc, trens) {
+    for (const id of trens) this.trens[id].accidentat = true;                                       // [M8] queden on són
+    this.accidents.push({ t: this.t, hora: fmt(this.t), tipus, lloc, trens: trens.slice() });
+    this.esdeveniment('accident', `ACCIDENT: ${tipus} a ${lloc} (${trens.join(', ')})`);
+  }
+
+  /* [AFEGIT] A15 Quan la central dona l'ordre definitiva de sortida («Tren X pot sortir»), la via Z
+     de T on entrarà X es considera ocupada fins que X arriba a T: cap tren no hi apareix (M9). */
+  apuntaViaDonada(text, S) {
+    let r;
+    if ((r = LLEGEIX.haDAnar(text))) this.ordresHaDAnar[r.X] = { S, T: r.T, Z: r.Z };
+    else if ((r = LLEGEIX.potSortir(text)) && this.ordresHaDAnar[r.X] && this.trens[r.X]) {
+      const o = this.ordresHaDAnar[r.X], tr = this.trens[r.X];
+      // un «pot sortir» repetit (reenviament) d'un tren que ja ha arribat a T no torna a ocupar la via
+      if (tr.estat === 'tram' || (tr.estat === 'estacio' && tr.estacio === o.S)) this.viesDonades[o.T + '|' + o.Z] = r.X;
+    }
+  }
+
+  /* ---------- un minut ---------- */
+  pas() {
+    if (this.acabat) return;
+    this.fase1();
+    const decisions = this.fase2();
+    this.fase3(decisions);
+    this.fase4();
+    this.fase5();
+    this.ultimMinut = this.t;
+    this.t++;
+    if (this.t > CONFIG.FI) this.acabat = true;
+  }
+  finsAlFinal() { while (!this.acabat) this.pas(); return this; }
+
+  /* (1) Retirades, aparicions i lliurament de missatges */
+  fase1() {
+    const t = this.t;
+    for (const tr of this.llistaTrens()) {                                                          // [M10, I17]
+      if (tr.estat === 'estacio' && !tr.accidentat && tr.tArribadaFinal !== null && t >= tr.tArribadaFinal + CONFIG.MINUTS_A_COTXERES) {
+        this.esdeveniment('cotxeres', `${tr.id} es retira a cotxeres des de ${tr.estacio} (allibera la via ${tr.via})`);
+        Object.assign(tr, { estat: 'cotxeres', estacio: null, via: null });
+      }
+    }
+    const perAparèixer = this.llistaTrens().filter(x => x.estat === 'pendent' && t >= x.apareix)
+      .sort((a, b) => a.apareix - b.apareix || cmp(a.id, b.id));
+    for (const tr of perAparèixer) {                                                                // [M9, M11]
+      const e = EST[tr.origen];
+      let via = null;
+      // [A15] una via és lliure si no hi ha cap tren i no és la via d'arribada d'un tren que ja té l'ordre de sortir cap aquí
+      const lliure = v => this.viaLliure(e.id, v) && !this.viesDonades[e.id + '|' + v];
+      if (tr.viaAparicio) via = lliure(tr.viaAparicio) ? tr.viaAparicio : null;
+      else via = e.vies.find(lliure) || null;   // via de pas lliure de número més baix (de veritat)
+      if (via === null) {
+        if (!tr.avisEspera) { this.esdeveniment('aparicio', `${tr.id} hauria d'aparèixer a ${e.id}, però no hi ha cap via lliure: espera que se n'alliberi una`); tr.avisEspera = true; }
+        continue;
+      }
+      Object.assign(tr, { estat: 'estacio', estacio: e.id, via, tAturat: t });
+      const saltades = e.vies.filter(v => v < via && this.viaLliure(e.id, v) && this.viesDonades[e.id + '|' + v])
+        .map(v => `la via ${v} és per a ${this.viesDonades[e.id + '|' + v]}, que ja pot sortir cap aquí`);   // [A15]
+      this.esdeveniment('aparicio', `${tr.id} apareix a ${e.id}, via ${via}` + (t > tr.apareix ? ` (${t - tr.apareix} min tard: no hi havia via lliure)` : '') +
+        (saltades.length ? ` (${saltades.join('; ')})` : ''));
+    }
+    this.bustia = {};
+    const queden = [];
+    for (const p of this.pendents) {                                                                // [M2]
+      if (p.tArribada <= t) (this.bustia[p.a] = this.bustia[p.a] || []).push(p.missatge);
+      else queden.push(p);
+    }
+    this.pendents = queden;
+  }
+
+  /* (2) Percepcions i decisions */
+  actorsActius() {
+    return this.actors.filter(a => a.rol !== 'maquinista' || ['estacio', 'tram'].includes(this.trens[a.tren].estat));
+  }
+  // Construeix la percepció d'un actor: dades planes i copiades, sense cap referència al món.
+  percepcio(a) {
+    const p = { rellotge: null, missatges: this.bustia[a.id] || [] };
+    if (a.rol === 'central') {
+      p.rellotge = this.t;                                    // la central llegeix el rellotge bo
+    } else if (a.rol === 'maquinista') {                      // sense rellotge
+      const tr = this.trens[a.tren];
+      p.tren = tr.estat === 'estacio'
+        ? { on: 'estacio', estacio: tr.estacio, via: tr.via, minutsAturat: this.t - tr.tAturat }
+        : { on: 'tram', tram: tr.tram, aturat: tr.accidentat || tr.avariat };
+      p.avariat = tr.avariat;
+      p.accidentat = tr.accidentat;
+      p.bandera = tr.estat === 'estacio' ? this.banderes[tr.estacio] : null;
+    } else {                                                  // cap, operari, banderes
+      const e = a.estacio;
+      p.rellotge = this.rellotge(e);
+      p.trens = this.trensA(e).map(tr => ({ id: tr.id, via: tr.via, minutsAturat: this.t - tr.tAturat, accidentat: tr.accidentat }));
+      p.agulles = {};
+      for (const c of EST[e].costats) { const ag = this.agulles[e + '-' + c]; p.agulles[c] = { posicio: ag.posicio, enMoviment: ag.movent }; }
+      p.bandera = this.banderes[e];
+    }
+    return copia(p);
+  }
+  fase2() {
+    const actius = this.actorsActius();
+    const fotos = actius.map(a => this.percepcio(a));         // tots amb la mateixa foto [M1]
+    return actius.map((a, i) => ({ actor: a, accions: a.decideix(fotos[i]) || [] }));
+  }
+
+  /* (3) Aplicar accions */
+  fase3(decisions) {
+    this.sortidesDelMinut = [];
+    this.agullesOrdenades = [];
+    for (const { actor, accions } of decisions) {
+      for (const acc of accions) {
+        const err = this.aplica(actor, acc);
+        if (err) this.esdeveniment('rebutjada', `Acció rebutjada (${actor.id}: ${acc && acc.tipus}): ${err}`);
+      }
+    }
+  }
+  aplica(actor, acc) {
+    if (!acc || !PERMISOS[actor.rol] || !PERMISOS[actor.rol].includes(acc.tipus)) return 'aquest actor no pot fer aquesta acció';
+    const t = this.t;
+    switch (acc.tipus) {
+      case 'telegrama': {
+        let de, a;
+        if (actor.rol === 'central') { if (!EST[acc.a]) return 'estació desconeguda'; de = 'central'; a = acc.a; }
+        else { if (acc.a !== 'central') return 'el telègraf només uneix cada estació amb la central'; de = actor.estacio; a = 'central'; }
+        const tArribada = t + CONFIG.TEMPS_TELEGRAMA_MIN;
+        const est = de === 'central' ? a : de;
+        const perdut = this.liniaCaiguda(est, t) || this.liniaCaiguda(est, tArribada);              // [M3]
+        const reg = { id: ++this.seq, tEnviament: t, tArribada, de, a, text: String(acc.text), perdut };
+        this.telegrames.push(reg);
+        if (de === 'central') this.apuntaViaDonada(reg.text, a);                                       // [A15]
+        if (!perdut) this.pendents.push({ tArribada, a: a === 'central' ? 'central' : 'cap-' + a, missatge: { tipus: 'telegrama', de, text: reg.text } });
+        return null;
+      }
+      case 'verbal': {
+        const desti = acc.a + '-' + actor.estacio;
+        if (!['cap', 'operari', 'banderes'].includes(acc.a) || !this.actorsPerId[desti] || desti === actor.id) return 'només es pot parlar amb un altre actor de la mateixa estació';
+        const reg = { id: ++this.seq, tEnviament: t, tArribada: t + CONFIG.TEMPS_VERBAL_MIN, de: actor.id, a: desti, text: String(acc.text) };
+        this.verbals.push(reg);
+        this.pendents.push({ tArribada: reg.tArribada, a: desti, missatge: { tipus: 'verbal', de: actor.id, text: reg.text } });
+        return null;
+      }
+      case 'missatger': {
+        const de = actor.estacio, a = acc.a;
+        const tram = EST[a] ? tramEntre(de, a) : null;
+        if (!tram) return 'un missatger només va a una estació veïna';
+        const durada = Math.ceil(tram.km * 60 / CONFIG.VELOCITAT_MISSATGER_KMH);
+        this.missatgers.push({ id: ++this.seq, de, a, tram: tram.id, kmInici: EST[de].km, kmFi: EST[a].km, km: EST[de].km,
+          tEnviament: t, durada, tArribada: t + durada, rellotgeSortida: this.rellotge(de), vistos: [], text: null, arribat: false });
+        this.esdeveniment('missatger', `Surt un missatger a peu de ${de} cap a ${a} pel tram ${tram.id} (arribarà a les ${fmt(t + durada)})`);
+        return null;
+      }
+      case 'moure_agulla': {
+        const ag = this.agulles[actor.estacio + '-' + acc.costat];
+        if (!ag) return 'aquesta estació no té agulla al costat ' + acc.costat;
+        if (!this.posicionsAgulla(actor.estacio, acc.costat).includes(acc.via)) return `l'agulla ${acc.costat} no pot apuntar a la via ${acc.via}`;
+        if (!ag.movent && ag.posicio === acc.via) return null;   // ja hi és: no es mou
+        ag.movent = true; ag.desti = acc.via;                     // [M4] en moviment durant la fase 4 d'aquest minut
+        if (!this.agullesOrdenades.includes(ag)) this.agullesOrdenades.push(ag);
+        return null;
+      }
+      case 'bandera': {
+        if (acc.estat === 'endavant') { if (!acc.tren) return 'cal dir per a quin tren'; this.banderes[actor.estacio] = { estat: 'endavant', tren: acc.tren }; }
+        else if (acc.estat === 'atura') this.banderes[actor.estacio] = { estat: 'atura', tren: null };
+        else return 'estat de bandera desconegut';
+        return null;
+      }
+      case 'sortir': {
+        const tr = this.trens[actor.tren];
+        if (tr.estat !== 'estacio') return 'el tren no és a cap estació';
+        if (tr.accidentat) return 'el tren està accidentat';
+        if (tr.estacio === tr.desti) return "el tren ja és a l'estació final";
+        if (t - tr.tAturat < CONFIG.ATURADA_MINIMA_MIN) return 'encara no fa 1 minut que el tren és aturat';
+        if (!this.sortidesDelMinut.includes(tr.id)) this.sortidesDelMinut.push(tr.id);
+        return null;
+      }
+      case 'posar_rellotge': {
+        if (typeof acc.hora !== 'number' || !isFinite(acc.hora)) return 'hora invàlida';
+        const abans = this.rellotge(actor.estacio);
+        this.desfasament[actor.estacio] = acc.hora - t;
+        this.esdeveniment('rellotge', `El rellotge de ${actor.estacio} passa de ${fmt(abans)} a ${fmt(acc.hora)} (hora real ${fmt(t)})`);
+        return null;
+      }
+      case 'apuntar': {
+        const ll = actor.rol === 'central' ? actor.pissarra : actor.llibreta;
+        const hora = actor.rol === 'central' ? fmt(t) : actor.estacio ? fmt(this.rellotge(actor.estacio)) : null;
+        (ll.notes = ll.notes || []).push(hora ? { hora, text: String(acc.text) } : { text: String(acc.text) });
+        return null;
+      }
+    }
+    return 'acció desconeguda';
+  }
+  /* (4) Moure els trens */
+  fase4() {
+    const t = this.t;
+    // (4a) Sortides [M5]. Un tren que surt al minut t ja avança a la fase 4 del mateix minut
+    //      i arriba a la fase 4 del minut t+N-1 [AFEGIT-MÓN].
+    for (const id of this.sortidesDelMinut.slice().sort(cmp)) {
+      const tr = this.trens[id], e = EST[tr.estacio], via = tr.via;
+      const costat = tr.sentit;                          // cap a l'est surt pel costat est
+      const lloc = `estació ${e.id}, via ${via}`;
+      if (via === 'M' && e.viaMorta && e.viaMorta.costat !== costat) { this.accident('descarrilament', `${lloc} (d'una via morta només se'n surt pel costat ${e.viaMorta.costat}) [M6]`, [id]); continue; }
+      const ag = this.agulles[e.id + '-' + costat];
+      if (!ag) { this.accident('descarrilament', `${lloc} (no hi ha sortida pel costat ${costat})`, [id]); continue; }
+      if (ag.movent) { this.accident('descarrilament', `${lloc} (surt amb l'agulla ${costat} en moviment) [M5]`, [id]); continue; }
+      if (ag.posicio !== via) { this.accident('descarrilament', `${lloc} (surt amb l'agulla ${costat} posada a la via ${ag.posicio}) [M5]`, [id]); continue; }
+      const seg = tr.ruta[tr.ruta.indexOf(e.id) + 1];
+      const tram = tramEntre(e.id, seg);
+      Object.assign(tr, { estat: 'tram', tram: tram.id, viaTram: viaDelTram(tram, tr.sentit), pas: 0, pos: tr.sentit === 'est' ? 0 : 1,
+        tSortida: t, origenTram: e.id, estacio: null, via: null, tAturat: null });
+      // [M12] el primer tren que surt cap a D-E a partir de les 09:00 s'aturarà a mig tram
+      if (this.escenari.avaria && !this.avariaAssignada && tram.id === CONFIG.AVARIA_TRAM && t >= CONFIG.AVARIA_DES_DE) { tr.avariaPendent = true; this.avariaAssignada = true; }
+      this.esdeveniment('sortida', `${id} surt de ${e.id} (via ${via}) cap a ${seg} pel tram ${tram.id}, ${nomViaTram(tr.viaTram)}`);
+    }
+    // (4b) Marxa pel tram i (5) accidents al tram [M7, M8]
+    for (const tram of DADES.trams) for (const via of tram.vies) this.mouViaTram(tram, via);
+    // (4c) Arribades [M6]
+    for (const tr of this.llistaTrens()) if (tr.estat === 'tram' && tr.arribaAra) this.arriba(tr);
+  }
+
+  // Mou els trens d'una via d'un tram i detecta xocs frontals i abasts dins del minut.
+  // Dins del minut cada tren es mou en línia recta de p0 a p1; els trens aturats
+  // (avariats o accidentats) són obstacles fixos. Els xocs es tracten per ordre temporal.
+  mouViaTram(tram, via) {
+    const t = this.t, EPS = 1e-9;
+    const trens = this.llistaTrens().filter(x => x.estat === 'tram' && x.tram === tram.id && x.viaTram === via);
+    if (!trens.length) return;
+    const posDe = (tr, pas) => { const f = pas / tram.minuts[tr.tipus]; return tr.sentit === 'est' ? f : 1 - f; };
+    const info = trens.map(tr => {
+      let mou = !tr.accidentat;
+      if (mou && tr.avariat) {
+        if (t >= tr.avariaFins) { tr.avariat = false; tr.avariaFins = null; this.esdeveniment('avaria', `${tr.id} reprèn la marxa al tram ${tram.id}`); }
+        else mou = false;
+      }
+      const x = { tr, mou, fix: !mou, q: tr.pos, p0: tr.pos, p1: tr.pos, v: 0, pas1: tr.pas, avaria: false, xoc: false };
+      if (mou) {
+        const N = tram.minuts[tr.tipus];
+        let pas1 = Math.min(N, tr.pas + 1);              // 1/N del tram cada minut [M7]
+        if (tr.avariaPendent && tr.pas < N / 2 && pas1 >= N / 2) { pas1 = N / 2; x.avaria = true; }   // [M12] s'atura a la meitat
+        x.pas1 = pas1; x.p1 = posDe(tr, pas1); x.v = x.p1 - x.p0;
+      }
+      return x;
+    });
+    let tAra = 0;
+    for (let iter = 0; iter < 200; iter++) {
+      let millor = null;
+      for (let i = 0; i < info.length; i++) for (let j = i + 1; j < info.length; j++) {
+        const a = info[i], b = info[j];
+        if (a.fix && b.fix) continue;
+        const pa = a.fix ? a.q : a.p0, va = a.fix ? 0 : a.v;
+        const pb = b.fix ? b.q : b.p0, vb = b.fix ? 0 : b.v;
+        let tau = null;
+        if (Math.abs((pa + va * tAra) - (pb + vb * tAra)) < EPS) tau = tAra;            // coincideixen
+        else if (Math.abs(va - vb) > EPS) {                                              // es creuen / l'atrapa
+          const x = (pb - pa) / (va - vb);
+          if (x >= tAra - EPS && x <= 1 + EPS) tau = Math.max(x, tAra);
+        }
+        if (tau !== null && (!millor || tau < millor.tau - EPS)) millor = { tau, a, b };
+      }
+      if (!millor) break;
+      tAra = millor.tau;
+      const { a, b } = millor;
+      const q = a.fix ? a.q : a.p0 + a.v * tAra;
+      const mobils = [a, b].filter(x => !x.fix);
+      const obstacles = [a, b].filter(x => x.fix);
+      for (const c of info) if (c !== a && c !== b && c.fix && Math.abs(c.q - q) < 1e-6) obstacles.push(c);
+      let tipus;
+      if (mobils.length === 2) tipus = mobils[0].tr.sentit === mobils[1].tr.sentit ? 'abast' : 'xoc frontal';
+      else tipus = obstacles.some(o => o.tr.sentit === mobils[0].tr.sentit) ? 'abast' : 'xoc frontal';
+      const implicats = mobils.concat(obstacles);
+      for (const c of implicats) { c.fix = true; c.q = q; c.xoc = true; }
+      const km = EST[tram.oest].km + q * tram.km;
+      this.accident(tipus, `tram ${tram.id}, ${nomViaTram(via)}, km ${fmtKm(km)}`, implicats.map(c => c.tr.id));
+    }
+    for (const x of info) {
+      const tr = x.tr;
+      if (x.xoc) { tr.pos = x.q; continue; }
+      if (!x.mou) continue;
+      tr.pas = x.pas1; tr.pos = x.p1;
+      if (x.avaria) {
+        tr.avariat = true; tr.avariaPendent = false; tr.avariaFins = t + CONFIG.AVARIA_DURADA_MIN;
+        this.esdeveniment('avaria', `${tr.id} s'avaria a mig tram ${tram.id} (km ${fmtKm(this.kmDe(tr))}) i hi queda aturat ${CONFIG.AVARIA_DURADA_MIN} minuts`);
+      }
+      if (tr.pas >= tram.minuts[tr.tipus]) tr.arribaAra = true;
+    }
+  }
+
+  // Un tren arriba a l'extrem del tram i entra a l'estació [M6]
+  arriba(tr) {
+    tr.arribaAra = false;
+    const tram = TRAM[tr.tram];
+    const e = EST[tr.sentit === 'est' ? tram.est : tram.oest];
+    const costat = tr.sentit === 'est' ? 'oest' : 'est';
+    const ag = this.agulles[e.id + '-' + costat];
+    if (ag.movent) {                                     // queda a l'extrem del tram, bloquejant-lo
+      this.accident('descarrilament', `entrada de l'estació ${e.id} pel costat ${costat} (l'agulla s'estava movent) [M6]`, [tr.id]);
+      return;
+    }
+    const via = ag.posicio;
+    const ocupants = this.trensA(e.id, via);
+    for (const k of Object.keys(this.viesDonades)) if (this.viesDonades[k] === tr.id && k.startsWith(e.id + '|')) delete this.viesDonades[k];   // [A15] ja hi és
+    Object.assign(tr, { estat: 'estacio', estacio: e.id, via, tAturat: this.t, tram: null, viaTram: null, pas: null, pos: null });
+    if (ocupants.length) {
+      this.accident("xoc a l'estació", `estació ${e.id}, via ${via} (entra des de ${costat === 'oest' ? "l'oest" : "l'est"})`, [tr.id].concat(ocupants.map(o => o.id)));
+      return;
+    }
+    const final = e.id === tr.desti;
+    this.esdeveniment('arribada', `${tr.id} arriba a ${e.id} per la via ${via}` + (final ? ' (estació final)' : ''));
+    if (final) tr.tArribadaFinal = this.t;
+  }
+
+  /* (5) Missatgers a peu i agulles */
+  fase5() {
+    const t = this.t;
+    for (const m of this.missatgers) {                   // [M2, I11] 5 km/h; veu els trens aturats
+      if (m.arribat) continue;
+      const tram = TRAM[m.tram];
+      const kmAbans = m.km;
+      const f = Math.min(1, (t - m.tEnviament + 1) / m.durada);
+      m.km = m.kmInici + (m.kmFi - m.kmInici) * f;
+      const lo = Math.min(kmAbans, m.km) - 1e-9, hi = Math.max(kmAbans, m.km) + 1e-9;
+      for (const tr of this.llistaTrens()) {
+        if (tr.estat !== 'tram' || tr.tram !== m.tram || !(tr.accidentat || tr.avariat)) continue;
+        const km = this.kmDe(tr);
+        // [AFEGIT] l'hora que apunta és la del rellotge de l'estació d'on surt (com si portés un rellotge de butxaca posat en sortir)
+        if (km >= lo && km <= hi && !m.vistos.some(v => v.tren === tr.id)) m.vistos.push({ tren: tr.id, km, hora: m.rellotgeSortida + (t - m.tEnviament) });
+      }
+      if (f >= 1) {
+        m.arribat = true;
+        m.text = m.vistos.length ? m.vistos.map(v => `Tren ${v.tren} aturat al km ${fmtKm(v.km)} a les ${fmt(v.hora)}`).join('; ') : 'No he vist cap tren';
+        this.pendents.push({ tArribada: m.tArribada, a: 'cap-' + m.a, missatge: { tipus: 'paper', de: 'missatger de ' + m.de, text: m.text } });
+      }
+    }
+    this.agullesMogudesUltimMinut = this.agullesOrdenades.map(ag => ag.estacio + '-' + ag.costat);   // només per a la pantalla
+    for (const ag of this.agullesOrdenades) { ag.posicio = ag.desti; ag.movent = false; delete ag.desti; }   // [M4] posada a partir de t+1
+    this.agullesOrdenades = [];
+  }
+}
+/* ==========================================================================
+   ACTORS_NOSTRE
+   El nostre protocol (Annex B), pas a pas segons la secció 3, amb les
+   interpretacions de la secció 4. Etiquetes: [P..] = paper, [I..] = interpretació.
+   REGLA: els mètodes dels actors només llegeixen `percepcio`, la seva llibreta
+   (o pissarra) i el coneixement fix (congelat) que van rebre en crear-se.
+   Els telegrames es llegeixen a partir del text exacte: el que no diu el text
+   no ho sap ningú.
+   ========================================================================== */
+
+// Formats dels telegrames. Els tres primers són del paper [P2]; la resta [I6].
+const FORMAT = {
+  haDAnar:      (X, T, Z, H) => `Tren ${X} ha d'anar a estació ${T} per via ${Z} a l'hora ${H}.`,                 // [P2]
+  haArribat:    (X, Y, Z) => `Tren ${X} ha arribat a estació ${Y} per via ${Z}.`,                                // [P2]
+  noHaArribat:  (X, Y) => `Tren ${X} no ha arribat a estació ${Y}.`,                                             // [P2]
+  solicitud:    (X, S, V, T) => `Tren ${X} és a estació ${S}, via ${V}, i demana anar a estació ${T}.`,          // [I6]
+  arribara:     (X, S, Z, H) => `Tren ${X} arribarà des de ${S}: poseu les agulles per entrar a la via ${Z}. Sortida prevista a l'hora ${H}.`, // [I6]
+  agullesAPunt: X => `Agulles a punt per tren ${X}.`,                                                          // [I6]
+  potSortir:    X => `Tren ${X} pot sortir.`,                                                                  // [I6]
+  hora:         H => `Hora de la central: ${H}`,                                                               // [I6, I10]
+  // Ordres verbals dins de l'estació [AFEGIT: el paper no en dona el text]
+  posaAgulla:   (costat, V, X) => `Posa l'agulla ${costat} a la via ${V} per al tren ${X}.`,
+  fet:          (costat, V, X) => `Fet: l'agulla ${costat} és a la via ${V} per al tren ${X}.`,
+  donaSortida:  X => `Dona sortida al tren ${X}.`,
+};
+function llegeixAmb(re, noms) { return text => { const m = re.exec(text); if (!m) return null; const r = {}; noms.forEach((n, i) => { r[n] = m[i + 1]; }); return r; }; }
+const LLEGEIX = {
+  haDAnar:      llegeixAmb(/^Tren (\S+) ha d'anar a estació (\S+) per via (\S+) a l'hora (\d\d:\d\d)\.$/, ['X', 'T', 'Z', 'H']),
+  haArribat:    llegeixAmb(/^Tren (\S+) ha arribat a estació (\S+) per via (\S+)\.$/, ['X', 'Y', 'Z']),
+  noHaArribat:  llegeixAmb(/^Tren (\S+) no ha arribat a estació (\S+)\.$/, ['X', 'Y']),
+  solicitud:    llegeixAmb(/^Tren (\S+) és a estació (\S+), via (\S+), i demana anar a estació (\S+)\.$/, ['X', 'S', 'V', 'T']),
+  arribara:     llegeixAmb(/^Tren (\S+) arribarà des de (\S+): poseu les agulles per entrar a la via (\S+)\. Sortida prevista a l'hora (\d\d:\d\d)\.$/, ['X', 'S', 'Z', 'H']),
+  agullesAPunt: llegeixAmb(/^Agulles a punt per tren (\S+)\.$/, ['X']),
+  potSortir:    llegeixAmb(/^Tren (\S+) pot sortir\.$/, ['X']),
+  hora:         llegeixAmb(/^Hora de la central: (\d\d:\d\d)$/, ['H']),
+  posaAgulla:   llegeixAmb(/^Posa l'agulla (\S+) a la via (\S+) per al tren (\S+)\.$/, ['costat', 'via', 'X']),
+  fet:          llegeixAmb(/^Fet: l'agulla (\S+) és a la via (\S+) per al tren (\S+)\.$/, ['costat', 'via', 'X']),
+  donaSortida:  llegeixAmb(/^Dona sortida al tren (\S+)\.$/, ['X']),
+};
+
+// Files de l'horari que afecten una estació (ajuda pura: només fa servir el coneixement fix)
+function filesHorariEstacio(S, con) {
+  const ordre = con.ordreEstacions, files = [];
+  for (const tren of Object.keys(con.horari)) {
+    const h = con.horari[tren], i = h.findIndex(f => f.estacio === S);
+    if (i < 0) continue;
+    const seguent = i < h.length - 1 ? h[i + 1].estacio : null;
+    files.push({ tren, tipus: 'viatgers', de: h[0].estacio, a: h[h.length - 1].estacio,
+      anterior: i > 0 ? h[i - 1].estacio : null, seguent,
+      arribada: h[i].arribada === null ? null : fmt(h[i].arribada),
+      sortida: h[i].sortida === null ? null : fmt(h[i].sortida) });
+  }
+  for (const tren of Object.keys(con.mercaderies)) {
+    const m = con.mercaderies[tren], i0 = ordre.indexOf(m.origen), i1 = ordre.indexOf(m.desti), pas = i1 > i0 ? 1 : -1, ruta = [];
+    for (let i = i0; i !== i1 + pas; i += pas) ruta.push(ordre[i]);
+    const i = ruta.indexOf(S);
+    if (i < 0) continue;
+    const seguent = i < ruta.length - 1 ? ruta[i + 1] : null;
+    files.push({ tren, tipus: 'mercaderies', de: m.origen, a: m.desti, anterior: i > 0 ? ruta[i - 1] : null, seguent,
+      arribada: null, sortida: null });
+  }
+  return files;
+}
+
+/* ---------------------------- Central [P1] ---------------------------- */
+class Central {
+  constructor(con) {
+    this.id = 'central';
+    this.rol = 'central';
+    this.coneixement = con;                       // fix i congelat: mapa, horari, paràmetres
+    const trams = {}, estacions = {};
+    for (const t of con.trams) { trams[t.id] = {}; for (const v of t.vies) trams[t.id][v] = { ultim: null, arribat: null }; }
+    for (const e of con.estacions) {
+      estacions[e.id] = {};
+      for (const v of e.vies.concat(e.viaMorta ? [e.viaMorta.id] : [])) estacions[e.id][v] = { estat: 'lliure', tren: null };
+    }
+    // [P2] Pissarra: mapa de les instal·lacions amb el que creu la central
+    this.pissarra = { trams, estacions, cua: [], rutes: {}, notes: [] };
+    // [P2] Llibreta d'horaris: horari teòric + autoritzacions i arribades amb hora
+    const teoric = Object.keys(con.horari).map(tren => ({ tren,
+      recorregut: con.horari[tren].map(f => f.estacio + ' ' + [f.arribada, f.sortida].filter(x => x !== null).map(fmt).join('/')).join(' · ') }))
+      .concat(Object.keys(con.mercaderies).map(tren => ({ tren, recorregut: `${con.mercaderies[tren].origen} → ${con.mercaderies[tren].desti} (fora d'horari)` })));
+    this.llibretaHoraris = { horariTeoric: teoric, registre: [] };
+    // [P2] Històric dels telègrafs
+    this.llibretaTelegrames = [];
+  }
+
+  decideix(p) {
+    const ara = p.rellotge, hora = fmt(ara), acc = [], P = this.pissarra, prm = this.coneixement.parametres;
+    const envia = (est, text) => { acc.push({ tipus: 'telegrama', a: est, text }); this.llibretaTelegrames.push({ hora, sentit: 'enviat', a: est, text }); };
+    for (const m of p.missatges) {
+      if (m.tipus !== 'telegrama') continue;
+      this.llibretaTelegrames.push({ hora, sentit: 'rebut', de: m.de, text: m.text });
+      let r;
+      if ((r = LLEGEIX.solicitud(m.text))) this.rebSolicitud(r, hora);
+      else if ((r = LLEGEIX.agullesAPunt(m.text))) this.rebAgullesAPunt(r, m.de, hora, envia);
+      else if ((r = LLEGEIX.haArribat(m.text))) this.rebArribada(r, hora);
+      else if ((r = LLEGEIX.noHaArribat(m.text))) P.notes.push({ hora, text: `${r.Y} diu que ${r.X} no ha arribat. El paper no diu què s'ha de fer: no canvia res [P4a, P6]` });
+      else P.notes.push({ hora, text: `Telegrama no entès de ${m.de}: «${m.text}»` });
+    }
+    this.revisaCua(ara, hora, envia);                                                               // Pas 2
+    if (ara >= prm.PRIMERA_SINCRONITZACIO && (ara - prm.PRIMERA_SINCRONITZACIO) % prm.SINCRONITZACIO_CADA_MIN === 0) {
+      for (const e of this.coneixement.ordreEstacions) envia(e, FORMAT.hora(hora));                  // [P4e, I10]
+    }
+    if (prm.REENVIAR_SI_NO_RESPOSTA_MIN) this.reenvia(ara, hora, envia);                            // [I9]
+    return acc;
+  }
+
+  // Pas 1 (recepció) [P6, I2]
+  rebSolicitud(r, hora) {
+    const P = this.pissarra, clau = `${r.X}:${r.S}-${r.T}`;
+    const jaFet = this.llibretaHoraris.registre.some(e => e.tipus === 'arribada' && e.tren === r.X && e.de === r.S && e.estacio === r.T);
+    if (P.cua.some(s => s.clau === clau) || (P.rutes[r.X] && P.rutes[r.X].clau === clau) || jaFet) {
+      P.notes.push({ hora, text: `Sol·licitud repetida de ${r.X} (${r.S}→${r.T}): s'ignora [I9]` });
+      return;
+    }
+    // [AFEGIT] la pissarra apunta el que diu la sol·licitud: X és a S, via V
+    if (P.estacions[r.S] && P.estacions[r.S][r.V]) P.estacions[r.S][r.V] = { estat: 'ocupada', tren: r.X };
+    P.cua.push({ clau, tren: r.X, de: r.S, via: r.V, a: r.T, rebuda: hora, espera: null });          // [I4] per ordre d'arribada
+  }
+
+  // Pas 2. Decisió [P1, P3, P5a, I3, I4, I5]
+  revisaCua(ara, hora, envia) {
+    const P = this.pissarra, con = this.coneixement, ordre = con.ordreEstacions, queden = [];
+    for (const s of P.cua) {
+      const tram = con.trams.find(t => (t.oest === s.de && t.est === s.a) || (t.oest === s.a && t.est === s.de));
+      if (!tram) { P.notes.push({ hora, text: `Sol·licitud impossible (${s.de}→${s.a} no són veïnes): es descarta` }); continue; }
+      const sentit = ordre.indexOf(s.a) > ordre.indexOf(s.de) ? 'est' : 'oest';
+      const viaTram = tram.vies.length === 2 ? (sentit === 'est' ? '1' : '2') : 'U';
+      const vt = P.trams[tram.id][viaTram];
+      const tramLliure = vt.ultim === null || vt.arribat === true;                                  // [P5a, I3]
+      const eT = con.estacions.find(e => e.id === s.a);
+      const Z = eT.vies.find(v => P.estacions[s.a][v].estat === 'lliure') || null;                  // [I4] via de pas, mai la morta
+      if (!tramLliure || !Z) {
+        s.espera = !tramLliure ? `${tram.id} ${viaTram === 'U' ? 'via única' : 'via ' + viaTram}: ${vt.ultim} encara no ha arribat` : `cap via de pas lliure a ${s.a}`;
+        queden.push(s);
+        continue;
+      }
+      P.trams[tram.id][viaTram] = { ultim: s.tren, arribat: false };                                 // [I3] últim usuari des que s'assigna
+      P.estacions[s.a][Z] = { estat: 'reservada', tren: s.tren };
+      const filaH = con.horari[s.tren] ? con.horari[s.tren].find(f => f.estacio === s.de) : null;
+      const H = fmt(filaH && filaH.sortida !== null ? filaH.sortida : ara);                         // [I5]
+      P.rutes[s.tren] = { clau: s.clau, de: s.de, a: s.a, viaS: s.via, tram: tram.id, viaTram, viaZ: Z, H, assignada: hora,
+        confirmacions: { [s.de]: false, [s.a]: false }, potSortir: null, enviatS: hora, enviatT: hora, enviatPotSortir: null };
+      envia(s.de, FORMAT.haDAnar(s.tren, s.a, Z, H));                                                // [P2, P3, I5, I7]
+      envia(s.a, FORMAT.arribara(s.tren, s.de, Z, H));                                               // [P3, I6]
+    }
+    P.cua = queden;
+  }
+
+  // Pas 3 → Pas 4. Confirmacions i ordre de sortida [P3, P5b, P5c]
+  rebAgullesAPunt(r, de, hora, envia) {
+    const P = this.pissarra, ruta = P.rutes[r.X];
+    if (!ruta || (de !== ruta.de && de !== ruta.a)) { P.notes.push({ hora, text: `«Agulles a punt» de ${r.X} des de ${de} sense cap ruta en preparació que hi encaixi` }); return; }
+    if (ruta.confirmacions[de]) return;                                                              // duplicat [I9]
+    ruta.confirmacions[de] = hora;
+    if (ruta.confirmacions[ruta.de] && ruta.confirmacions[ruta.a] && !ruta.potSortir) {             // [P5b] les dues confirmacions
+      ruta.potSortir = hora;
+      ruta.enviatPotSortir = hora;
+      envia(ruta.de, FORMAT.potSortir(r.X));                                                         // [P3, P5c]
+      this.llibretaHoraris.registre.push({ hora, tipus: 'autorització de sortida', tren: r.X, de: ruta.de, estacio: ruta.a, via: ruta.viaZ, H: ruta.H });
+    }
+  }
+
+  // Pas 6. Arribada [P2, P3, P5a, I3, I7]
+  rebArribada(r, hora) {
+    const P = this.pissarra, X = r.X, T = r.Y, Z = r.Z;
+    const ruta = P.rutes[X] && P.rutes[X].a === T ? P.rutes[X] : null;
+    this.llibretaHoraris.registre.push({ hora, tipus: 'arribada', tren: X, de: ruta ? ruta.de : null, estacio: T, via: Z });
+    // la via del tram queda lliure (l'últim usuari ha arribat)
+    for (const t of this.coneixement.trams) {
+      if (t.oest !== T && t.est !== T) continue;
+      for (const v of t.vies) { const vt = P.trams[t.id][v]; if (vt.ultim === X && vt.arribat === false) vt.arribat = true; }
+    }
+    // la via Z de T passa a estar ocupada per X (si no és la reservada, ho apunta)
+    if (P.estacions[T] && P.estacions[T][Z]) P.estacions[T][Z] = { estat: 'ocupada', tren: X };
+    if (ruta && ruta.viaZ !== Z) P.notes.push({ hora, text: `${X} ha entrat a ${T} per la via ${Z}, però tenia reservada la via ${ruta.viaZ}` });
+    if (!ruta) { P.notes.push({ hora, text: `Arribada de ${X} a ${T} sense cap ruta en preparació` }); return; }
+    // la via de S on era X queda lliure
+    for (const v of Object.keys(P.estacions[ruta.de])) {
+      const st = P.estacions[ruta.de][v];
+      if (st.estat === 'ocupada' && st.tren === X) P.estacions[ruta.de][v] = { estat: 'lliure', tren: null };
+    }
+    delete P.rutes[X];
+  }
+
+  // [I9] Reenviaments (només si CONFIG.REENVIAR_SI_NO_RESPOSTA_MIN és un número)
+  reenvia(ara, hora, envia) {
+    const N = this.coneixement.parametres.REENVIAR_SI_NO_RESPOSTA_MIN, P = this.pissarra;
+    for (const X of Object.keys(P.rutes).sort(cmp)) {
+      const r = P.rutes[X];
+      if (!r.confirmacions[r.de] && ara - hm(r.enviatS) >= N) { envia(r.de, FORMAT.haDAnar(X, r.a, r.viaZ, r.H)); r.enviatS = hora; }
+      if (!r.confirmacions[r.a] && ara - hm(r.enviatT) >= N) { envia(r.a, FORMAT.arribara(X, r.de, r.viaZ, r.H)); r.enviatT = hora; }
+      if (r.potSortir && ara - hm(r.enviatPotSortir) >= N) { envia(r.de, FORMAT.potSortir(X)); r.enviatPotSortir = hora; }  // fins que arriba «ha arribat»
+    }
+  }
+}
+/* ------------------------- Cap d'estació [P1] ------------------------- */
+class CapEstacio {
+  constructor(estacio, con) {
+    this.id = 'cap-' + estacio;
+    this.rol = 'cap';
+    this.estacio = estacio;
+    this.coneixement = con;                       // fix i congelat
+    this.llibreta = {
+      horari: filesHorariEstacio(estacio, con),  // [P2, I2]
+      trensALEstacio: {},     // el que va veure el minut anterior (tren -> via), per saber qui arriba
+      esperats: {},           // trens que espera segons les ordres d'agulles [P3, I11]
+      sortides: {},           // trens que ha de fer sortir [P3]
+      solicituds: {},         // sol·licituds enviades [P6, I2]
+      ordresRebudes: [],      // telegrames rebuts de la central
+      ordresDonades: [],      // ordres verbals i telegrames enviats
+      confirmacions: [],      // «fet» de l'operari
+      arribadesVistes: [],
+      sortidesVistes: [],
+      ajustosRellotge: [],    // [P4e, I10]
+      temporitzadors: [],     // 15 minuts [P4b, I11]
+      missatgersEnviats: [],
+      papersRebuts: [],
+    };
+  }
+
+  decideix(p) {
+    const L = this.llibreta, S = this.estacio, ara = p.rellotge, hora = fmt(ara), acc = [];
+    const con = this.coneixement, prm = con.parametres, ordre = con.ordreEstacions;
+    const telegrafia = text => { acc.push({ tipus: 'telegrama', a: 'central', text }); L.ordresDonades.push({ hora, a: 'central (telègraf)', text }); };
+    const mana = (a, text) => { acc.push({ tipus: 'verbal', a, text }); L.ordresDonades.push({ hora, a, text }); };
+    const fila = X => L.horari.find(f => f.tren === X) || null;
+    const costatCap = T => (ordre.indexOf(T) > ordre.indexOf(S) ? 'est' : 'oest');
+    const minutsTram = (A, B, X) => { const t = con.trams.find(x => (x.oest === A && x.est === B) || (x.oest === B && x.est === A)); return t ? t.minuts[X[0] === 'M' ? 'M' : 'V'] : 0; };
+
+    // 1. Missatges rebuts aquest minut
+    for (const m of p.missatges) {
+      if (m.tipus === 'telegrama') {
+        L.ordresRebudes.push({ hora, text: m.text });
+        let r;
+        if ((r = LLEGEIX.hora(m.text))) {                                    // [P4e, I10] sense compensar els 2 minuts
+          acc.push({ tipus: 'posar_rellotge', hora: hm(r.H) });
+          L.ajustosRellotge.push({ hora, posaA: r.H });
+        } else if ((r = LLEGEIX.haDAnar(m.text))) {                           // Pas 3, com a estació de sortida S [P3, I16]
+          if (L.sortides[r.X]) continue;                                       // duplicat [I9]
+          if (L.solicituds[r.X]) L.solicituds[r.X].resposta = hora;
+          const tr = p.trens.find(x => x.id === r.X);
+          const costat = costatCap(r.T);
+          const s = { cap_a: r.T, viaZ: r.Z, H: r.H, via: tr ? tr.via : null, costat,
+            ordreAgulla: null, agullesAPunt: null, potSortir: null, ordreBandera: null, sortit: null };
+          L.sortides[r.X] = s;
+          if (tr) { mana('operari', FORMAT.posaAgulla(costat, tr.via, r.X)); s.ordreAgulla = hora; }   // agulla del costat de T a la via de X
+        } else if ((r = LLEGEIX.arribara(m.text))) {                          // Pas 3, com a estació d'arribada T [P3, I11]
+          if (L.esperats[r.X]) continue;                                       // duplicat [I9]
+          const prevista = hm(r.H) + minutsTram(r.S, S, r.X);                  // [I11] H + temps del tram segons el tipus
+          const e = { desDe: r.S, viaZ: r.Z, H: r.H, arribadaPrevista: fmt(prevista), limit: fmt(prevista + prm.TEMPS_CONVENI_MIN),
+            ordreAgulla: hora, agullesAPunt: null, arribat: null, avisat: null };
+          L.esperats[r.X] = e;
+          mana('operari', FORMAT.posaAgulla(costatCap(r.S), r.Z, r.X));       // agulla del costat de S a la via Z
+          L.temporitzadors.push({ tren: r.X, des_de: hora, limit: e.limit, estat: 'en marxa' });
+        } else if ((r = LLEGEIX.potSortir(m.text))) {                         // Pas 4 [P3, P5b]
+          const s = L.sortides[r.X];
+          if (s && !s.potSortir) s.potSortir = hora;
+        }
+      } else if (m.tipus === 'verbal') {
+        const r = LLEGEIX.fet(m.text);                                         // [I15] l'operari diu «fet»
+        if (!r) continue;
+        L.confirmacions.push({ hora, text: m.text });
+        const s = L.sortides[r.X], e = L.esperats[r.X];
+        if (s && !s.agullesAPunt && s.costat === r.costat) s.agullesAPunt = hora;
+        else if (e && !e.agullesAPunt) e.agullesAPunt = hora;
+        telegrafia(FORMAT.agullesAPunt(r.X));                                  // [P3, I6, I15]
+      } else if (m.tipus === 'paper') {
+        L.papersRebuts.push({ hora, de: m.de, text: m.text });                 // [I11] s'apunta i prou
+      }
+    }
+
+    // 2. El que veu a les vies: aparicions, arribades i sol·licituds
+    const veuAra = {};
+    for (const tr of p.trens) veuAra[tr.id] = tr.via;
+    for (const tr of p.trens.slice().sort((a, b) => cmp(a.id, b.id))) {
+      if (tr.id in L.trensALEstacio) continue;
+      const f = fila(tr.id);
+      if (f && f.de === S) {
+        L.arribadesVistes.push({ hora, tren: tr.id, via: tr.via, nota: 'apareix (comença aquí)' });
+      } else {                                                                  // Pas 6 [P2, P3, I7]: la via per on el veu entrar
+        telegrafia(FORMAT.haArribat(tr.id, S, tr.via));
+        L.arribadesVistes.push({ hora, tren: tr.id, via: tr.via });
+        const e = L.esperats[tr.id];
+        if (e && !e.arribat) {
+          e.arribat = hora;
+          for (const tm of L.temporitzadors) if (tm.tren === tr.id && tm.estat === 'en marxa') tm.estat = 'parat: ha arribat a les ' + hora;
+        }
+      }
+      if (f && f.seguent && !L.solicituds[tr.id]) {                            // Pas 1 [P6, I2, I6]
+        telegrafia(FORMAT.solicitud(tr.id, S, tr.via, f.seguent));
+        L.solicituds[tr.id] = { cap_a: f.seguent, via: tr.via, enviada: hora, resposta: null };
+      }
+    }
+    for (const id of Object.keys(L.trensALEstacio)) {
+      if (id in veuAra) continue;
+      const f = fila(id);
+      L.sortidesVistes.push({ hora, tren: id, via: L.trensALEstacio[id], nota: f && f.a === S ? "se'n va a cotxeres" : 'ha marxat' });
+      if (L.sortides[id] && !L.sortides[id].sortit) L.sortides[id].sortit = hora;
+    }
+    L.trensALEstacio = veuAra;
+
+    // 3. Pas 5: amb «pot sortir» i el rellotge a H o més, mana sortir [P3, P5c, I5]
+    for (const X of Object.keys(L.sortides).sort(cmp)) {
+      const s = L.sortides[X];
+      if (s.potSortir && !s.ordreBandera && ara >= hm(s.H)) { mana('banderes', FORMAT.donaSortida(X)); s.ordreBandera = hora; }
+    }
+
+    // 4. Tren que no arriba: 15 minuts després de l'arribada prevista [P4b, P6, I11]
+    for (const X of Object.keys(L.esperats).sort(cmp)) {
+      const e = L.esperats[X];
+      if (!e.arribat && !e.avisat && ara >= hm(e.limit)) {
+        telegrafia(FORMAT.noHaArribat(X, S));
+        acc.push({ tipus: 'missatger', a: e.desDe });
+        L.missatgersEnviats.push({ hora, tren: X, cap_a: e.desDe });
+        e.avisat = hora;
+        for (const tm of L.temporitzadors) if (tm.tren === X && tm.estat === 'en marxa') tm.estat = 'vençut a les ' + hora;
+      }
+    }
+
+    // 5. [I9] Reenviaments (només si CONFIG.REENVIAR_SI_NO_RESPOSTA_MIN és un número)
+    const N = prm.REENVIAR_SI_NO_RESPOSTA_MIN;
+    if (N) {
+      for (const X of Object.keys(L.solicituds).sort(cmp)) {
+        const s = L.solicituds[X];
+        if (!s.resposta && ara - hm(s.enviada) >= N) { telegrafia(FORMAT.solicitud(X, S, s.via, s.cap_a)); s.enviada = hora; }
+      }
+      for (const X of Object.keys(L.sortides).sort(cmp)) {
+        const s = L.sortides[X];
+        if (s.agullesAPunt && !s.potSortir && ara - hm(s.reenviada || s.agullesAPunt) >= N) { telegrafia(FORMAT.agullesAPunt(X)); s.reenviada = hora; }
+      }
+      for (const X of Object.keys(L.esperats).sort(cmp)) {
+        const e = L.esperats[X];
+        if (e.agullesAPunt && !e.arribat && ara - hm(e.reenviada || e.agullesAPunt) >= N) { telegrafia(FORMAT.agullesAPunt(X)); e.reenviada = hora; }
+      }
+    }
+    return acc;
+  }
+}
+
+/* ------------------------- Operari d'agulles [P1] ------------------------- */
+class Operari {
+  constructor(estacio) {
+    this.id = 'operari-' + estacio;
+    this.rol = 'operari';
+    this.estacio = estacio;
+    // [AFEGIT] si li arriben diverses ordres, les té totes «en curs» fins que veu cada agulla posada
+    this.llibreta = { ordresEnCurs: [], ultimaFeta: null };
+  }
+  decideix(p) {
+    const L = this.llibreta, hora = fmt(p.rellotge), acc = [];
+    const fet = o => { acc.push({ tipus: 'verbal', a: 'cap', text: FORMAT.fet(o.costat, o.via, o.tren) }); L.ultimaFeta = { costat: o.costat, via: o.via, tren: o.tren, rebuda: o.rebuda, feta: hora }; };
+    // Ordres d'abans: quan veu l'agulla posada, ho diu al cap [I15]
+    const queden = [];
+    for (const o of L.ordresEnCurs) {
+      const ag = p.agulles[o.costat];
+      if (ag && ag.posicio === o.via && !ag.enMoviment) fet(o); else queden.push(o);
+    }
+    L.ordresEnCurs = queden;
+    // Ordres noves del cap [P1, P3, I15]
+    for (const m of p.missatges) {
+      if (m.tipus !== 'verbal') continue;
+      const r = LLEGEIX.posaAgulla(m.text);
+      if (!r || !p.agulles[r.costat]) continue;
+      const o = { costat: r.costat, via: r.via, tren: r.X, rebuda: hora };
+      const ag = p.agulles[r.costat];
+      if (ag.posicio === r.via && !ag.enMoviment) fet(o);                       // ja la veu posada
+      else { acc.push({ tipus: 'moure_agulla', costat: r.costat, via: r.via }); L.ordresEnCurs.push(o); }
+    }
+    return acc;
+  }
+}
+
+/* ------------------------- Persona de banderes [P1] ------------------------- */
+class PersonaBanderes {
+  constructor(estacio) {
+    this.id = 'banderes-' + estacio;
+    this.rol = 'banderes';
+    this.estacio = estacio;
+    // [AFEGIT] si li arriba una ordre mentre la bandera ja és «endavant» per a un tren que encara hi és, l'ordre espera
+    this.llibreta = { bandera: { estat: 'atura', tren: null }, ordresPendents: [] };
+  }
+  decideix(p) {
+    const L = this.llibreta, hora = fmt(p.rellotge), acc = [];
+    const presents = new Set(p.trens.map(t => t.id));
+    for (const m of p.missatges) {
+      if (m.tipus !== 'verbal') continue;
+      const r = LLEGEIX.donaSortida(m.text);
+      if (r) L.ordresPendents.push({ tren: r.X, rebuda: hora });
+    }
+    // Torna a «atura» quan veu que el tren ha marxat [I14]
+    if (L.bandera.estat === 'endavant' && !presents.has(L.bandera.tren)) {
+      acc.push({ tipus: 'bandera', estat: 'atura' });
+      L.bandera = { estat: 'atura', tren: null, des_de: hora };
+    }
+    // Mostra «endavant tren X» quan el cap li mana [P3, P5c, I14]
+    if (L.bandera.estat === 'atura' && L.ordresPendents.length) {
+      const o = L.ordresPendents.shift();
+      acc.push({ tipus: 'bandera', estat: 'endavant', tren: o.tren });
+      L.bandera = { estat: 'endavant', tren: o.tren, des_de: hora };
+    }
+    return acc;
+  }
+}
+
+/* ------------------------- Maquinista [P1] ------------------------- */
+class Maquinista {
+  constructor(tren) {
+    this.id = 'maquinista-' + tren;
+    this.rol = 'maquinista';
+    this.tren = tren;
+    this.llibreta = { estat: 'encara no ha aparegut', ordresVistes: [] };
+  }
+  // [P1, I13] Només engega i para: surt quan veu «endavant» per al seu tren i fa 1 minut que és aturat.
+  decideix(p) {
+    const L = this.llibreta, acc = [];
+    if (p.accidentat) { L.estat = 'accidentat'; return acc; }
+    if (p.avariat) { L.estat = 'avariat: no fa res (el paper no li dona cap acció)'; return acc; }
+    if (p.tren.on === 'tram') { L.estat = 'en marxa pel tram ' + p.tren.tram; return acc; }
+    L.estat = `aturat a ${p.tren.estacio}, via ${p.tren.via}`;
+    const b = p.bandera;
+    if (b && b.estat === 'endavant' && b.tren === this.tren) {
+      if (!L.ordresVistes.some(o => o.estacio === p.tren.estacio)) L.ordresVistes.push({ estacio: p.tren.estacio, bandera: 'endavant tren ' + this.tren });
+      if (p.tren.minutsAturat >= 1) { acc.push({ tipus: 'sortir' }); L.estat = 'surt de ' + p.tren.estacio; }
+    }
+    return acc;
+  }
+}
+
+/* Crea els actors del protocol. Només reben el coneixement fix (mai el món). */
+function crearActors(con) {
+  const llista = [new Central(con)];
+  for (const e of con.ordreEstacions) llista.push(new CapEstacio(e, con), new Operari(e), new PersonaBanderes(e));
+  for (const id of con.trens) llista.push(new Maquinista(id));
+  return llista;
+}
+/* ==========================================================================
+   AVALUACIO
+   Executa escenaris de 06:30 a 12:30 sense animació i en resumeix el resultat.
+   ========================================================================== */
+function simula(escenariId) { return new Mon(escenariId).finsAlFinal(); }
+
+function resultatsDe(m) {
+  const trens = m.llistaTrens();
+  const viatgers = trens.filter(t => t.tipus === 'V'), mercaderies = trens.filter(t => t.tipus === 'M');
+  const arribat = t => t.tArribadaFinal !== null && t.tArribadaFinal <= CONFIG.FI;   // [M14]
+  const arribats = viatgers.filter(arribat);
+  const retards = arribats.map(t => t.tArribadaFinal - t.arribadaHorari);
+  return {
+    escenari: m.escenari.id, nom: m.escenari.nom,
+    accidents: m.accidents.map(a => ({ tipus: a.tipus, lloc: a.lloc, hora: a.hora, trens: a.trens.slice() })),
+    viatgersArribats: arribats.length, viatgersTotal: viatgers.length,
+    retardMitja: retards.length ? retards.reduce((s, x) => s + x, 0) / retards.length : null,
+    trensAMitjana: retards.length,
+    mercaderiesArribats: mercaderies.filter(arribat).length, mercaderiesTotal: mercaderies.length,
+    arribades: arribats.map(t => ({ tren: t.id, hora: fmt(t.tArribadaFinal), retard: t.tArribadaFinal - t.arribadaHorari })),
+    noArribats: viatgers.concat(mercaderies).filter(t => !arribat(t)).map(t => t.id),
+    telegramesPerduts: m.telegrames.filter(x => x.perdut).length,
+  };
+}
+
+function avaluaTots() { return DADES.escenaris.map(e => resultatsDe(simula(e.id))); }
+
+function textAccident(a) { return `${a.tipus} · ${a.lloc} · ${a.hora} · ${a.trens.join('+')}`; }
+function textRetard(r) { return r.retardMitja === null ? '— (0 trens)' : `${(Math.round(r.retardMitja * 10) / 10).toString().replace('.', ',')} min (${r.trensAMitjana} trens)`; }
+
+// Taula en text pla (per a Node)
+function taulaText(files) {
+  const linies = ['Esc. | Accidents | Viatgers | Retard mitjà | Mercaderies'];
+  for (const r of files) {
+    const accs = r.accidents.length ? r.accidents.map(textAccident).join('\n       ') : 'cap';
+    linies.push(`${r.escenari} ${r.nom}\n       Accidents (${r.accidents.length}): ${accs}\n       Viatgers: ${r.viatgersArribats}/${r.viatgersTotal} · Retard mitjà: ${textRetard(r)} · Mercaderies: ${r.mercaderiesArribats}/${r.mercaderiesTotal}`);
+  }
+  return linies.join('\n');
+}
+
+// Punt d'entrada per a Node (i per a la UI)
+var NUCLI = { CONFIG, DADES, Mon, crearActors, coneixementEstatic, simula, resultatsDe, avaluaTots, taulaText, textAccident, textRetard, fmt, hm };
+</script>
+
+<script id="ui">
+"use strict";
+/* ==========================================================================
+   UI
+   Només aquest bloc toca el DOM. La pàgina pot veure tot el món per dibuixar-lo,
+   però mai no passa res del món als actors (els actors només reben percepcions).
+   Sub-blocs: UI-BASE, UI-ESCENA, UI-FIGURES, UI-MINUT, UI-ANIMACIO, UI-GRAFIC,
+   UI-PANELLS i UI-INICI.
+   ========================================================================== */
+
+/* ---------- UI-BASE: utilitats, geometria i control de la simulació ---------- */
+const $ = id => document.getElementById(id);
+const escH = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const NS = 'http://www.w3.org/2000/svg';
+function S(tag, attrs, pare) {
+  const e = document.createElementNS(NS, tag);
+  if (attrs) for (const k of Object.keys(attrs)) if (attrs[k] !== undefined && attrs[k] !== null) e.setAttribute(k, attrs[k]);
+  if (pare) pare.appendChild(e);
+  return e;
+}
+function T(pare, attrs, text) { const e = S('text', attrs, pare); e.textContent = text; return e; }
+function titol(el, text) { let t = el.querySelector(':scope > title'); if (!t) t = S('title', null, el); t.textContent = text; return el; }
+const lerp = (a, b, f) => a + (b - a) * f;
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const r1 = x => Math.round(x * 10) / 10;
+
+// Geometria de l'escena (unitats del viewBox). L'eix x és a escala de km.
+const ESC = { W: 1700, H: 600 };
+const G = { x0: 72, escala: 43.2, SW: 56, y0: 338, dv: 22, dt: 8, gola: 18 };
+const xKm = km => G.x0 + km * G.escala;
+const yVia = (est, via) => { if (via === 'M') return G.y0 + 46; const v = EST[est].vies, i = v.indexOf(via); return G.y0 + (i - (v.length - 1) / 2) * G.dv; };
+const yViaTram = v => (v === 'U' ? G.y0 : v === '1' ? G.y0 - G.dt : G.y0 + G.dt);
+const vora = (est, costat) => xKm(EST[est].km) + (costat === 'est' ? G.SW : -G.SW);
+const xDinsTram = (tramId, f) => { const t = TRAM[tramId]; return lerp(vora(t.oest, 'est'), vora(t.est, 'oest'), f); };
+const yDalt = est => yVia(est, EST[est].vies[0]);          // via de dalt de l'estació (l'andana és a sobre)
+const yXip = est => G.y0 + (EST[est].viaMorta ? 70 : 52); // rètol de la bandera, sota l'estació
+const COLOR = { V: '#257de0', M: '#f47230', perill: '#c62828', avis: '#e0a100', verd: '#2e9d3a', vermell: '#d32f2f', violeta: '#5b3a8a', fil: '#6b5a3e', moviment: '#f08c00' };
+const CENTRAL = { x: 850, y: 64 };
+
+// Estat de la pàgina
+let mon = null;              // el món que es mostra
+let historia = new Map();    // minut -> instantània dels trens (per animar i per al gràfic de marxa)
+let diaComplet = null;       // el mateix escenari simulat sencer (per marcar els accidents a la línia de temps)
+let jugant = false, darrerFrame = null, acumulat = 0, rafActiu = false;
+let anim = { f: 1, inici: null, durada: 0 };  // progrés visual entre el minut anterior i l'actual
+let darrerPanells = 0, pestanya = 'central';
+let filtreEv = 'senseRellotges', filtreTel = 'tots';
+
+function instantania(m) {
+  const r = {};
+  for (const tr of m.llistaTrens()) {
+    if (tr.estat !== 'estacio' && tr.estat !== 'tram') continue;
+    r[tr.id] = { estat: tr.estat, estacio: tr.estacio, via: tr.via, tram: tr.tram, viaTram: tr.viaTram, pos: tr.pos,
+      km: tr.estat === 'tram' ? m.kmDe(tr) : EST[tr.estacio].km, accidentat: tr.accidentat, avariat: tr.avariat };
+  }
+  return r;
+}
+function pasMon() { mon.pas(); historia.set(mon.ultimMinut, instantania(mon)); }
+function nouMon() {
+  mon = new Mon(Number($('selEscenari').value));
+  historia = new Map();
+  pasMon();                  // sempre es mostra un minut ja simulat (el primer és 06:30)
+}
+function reinicia() {
+  atura();
+  nouMon();
+  diaComplet = new Mon(Number($('selEscenari').value)).finsAlFinal();
+  reiniciaTrensDibuixats();
+  marquesLiniaTemps();
+  anim = { f: 1, inici: null, durada: 0 };
+  actualitzaTot(true);
+}
+// Va a qualsevol minut. Endavant continua simulant; enrere torna a començar (la simulació és determinista).
+function anarA(minut, suau) {
+  minut = clamp(Math.round(minut), CONFIG.INICI, CONFIG.FI);
+  if (minut < mon.ultimMinut) { nouMon(); reiniciaTrensDibuixats(); }
+  const abans = mon.ultimMinut;
+  while (mon.ultimMinut < minut && !mon.acabat) pasMon();
+  if (suau && mon.ultimMinut === abans + 1) { anim = { f: 0, inici: performance.now(), durada: 420 }; demanaFrame(); }
+  else anim = { f: 1, inici: null, durada: 0 };
+  actualitzaTot(true);
+}
+function avanca(n, suau) { atura(); anarA(mon.ultimMinut + n, suau); }
+function velocitat() { return Number($('velocitat').value); }
+function juga() {
+  if (mon.acabat) return;
+  jugant = true; darrerFrame = null; acumulat = 0;
+  $('btnPlay').innerHTML = '⏸ Pausa';
+  demanaFrame();
+}
+function atura() {
+  if (!jugant) return;
+  jugant = false;
+  anim = { f: 1, inici: null, durada: 0 };
+  $('btnPlay').innerHTML = '▶ Reprodueix';
+  actualitzaTot(true);
+}
+function demanaFrame() { if (!rafActiu) { rafActiu = true; requestAnimationFrame(bucle); } }
+// Un sol bucle d'animació: avança la simulació (si es reprodueix) i interpola les posicions.
+function bucle(ts) {
+  let continua = false;
+  if (jugant) {
+    if (darrerFrame === null) darrerFrame = ts;
+    acumulat += (ts - darrerFrame) / 1000 * velocitat();
+    darrerFrame = ts;
+    let passos = 0;
+    while (acumulat >= 1 && !mon.acabat) { pasMon(); acumulat -= 1; passos++; }
+    anim.f = clamp(acumulat, 0, 1);
+    if (passos) actualitzaTot(false);
+    if (mon.acabat) { jugant = false; acumulat = 0; anim.f = 1; $('btnPlay').innerHTML = '▶ Reprodueix'; actualitzaTot(true); }
+    else continua = true;
+  } else if (anim.inici !== null) {
+    anim.f = clamp((ts - anim.inici) / anim.durada, 0, 1);
+    if (anim.f >= 1) anim.inici = null; else continua = true;
+  }
+  dibuixaAnimat();
+  rafActiu = false;
+  if (continua) demanaFrame();
+}
+// Temps visual: entre el minut anterior (f = 0) i el darrer simulat (f = 1)
+function tempsVisual() { return mon.ultimMinut - 1 + anim.f; }
+
+
+/* ---------- UI-ESCENA: paisatge, vies, estacions i telègraf (es dibuixa una sola vegada) ---------- */
+const CAPA = {};
+const FILS = {};   // estació -> {el (camí del fil), tall (marca de línia tallada)}
+const RELL = {};   // estació o 'central' -> {h, m, marc, text, insignia}
+const AGU = {};    // 'B-est' -> {actiu, nus, etiqueta}
+const BAND = {};   // estació -> {tela, xip, xipText}
+
+function pseudoAleatori(llavor) { let s = llavor; return () => (s = (s * 16807) % 2147483647) / 2147483647; }   // només per a la decoració
+const corba = (xs, ys, xe, ye) => `M${xs} ${ys} C${(xs + xe) / 2} ${ys} ${(xs + xe) / 2} ${ye} ${xe} ${ye}`;
+function posicionsDe(est, costat) { const e = EST[est]; return e.vies.concat(e.viaMorta && e.viaMorta.costat === costat ? [e.viaMorta.id] : []); }
+
+function construeixEscena() {
+  const svg = $('mapa');
+  svg.textContent = '';
+  svg.setAttribute('viewBox', `0 0 ${ESC.W} ${ESC.H}`);
+  const defs = S('defs', null, svg);
+  const lin = (id, stops) => { const g = S('linearGradient', { id, x1: 0, y1: 0, x2: 0, y2: 1 }, defs); for (const [o, c, op] of stops) S('stop', { offset: o, 'stop-color': c, 'stop-opacity': op === undefined ? 1 : op }, g); };
+  lin('gCel', [[0, '#a7cbe0'], [0.62, '#dce8e4'], [1, '#f2e8cf']]);
+  lin('gTerra', [[0, '#e4d9b9'], [1, '#d3c39a']]);
+  lin('gTuroLluny', [[0, '#b4c6a4'], [1, '#cfd8b8']]);
+  lin('gTuroMig', [[0, '#99b37f'], [1, '#bac99a']]);
+  const rad = S('radialGradient', { id: 'gSol' }, defs);
+  S('stop', { offset: 0, 'stop-color': '#fff7d6' }, rad); S('stop', { offset: 0.35, 'stop-color': '#ffe48f', 'stop-opacity': 0.85 }, rad); S('stop', { offset: 1, 'stop-color': '#ffe48f', 'stop-opacity': 0 }, rad);
+  const filtre = (id, color, dev, op, dy) => { const f = S('filter', { id, x: '-50%', y: '-60%', width: '200%', height: '220%' }, defs); S('feDropShadow', { dx: 0, dy, stdDeviation: dev, 'flood-color': color, 'flood-opacity': op }, f); };
+  filtre('ombra', '#2b2114', 1.2, 0.35, 1.5);
+  filtre('brillVermell', '#ff2a00', 3.2, 0.95, 0);
+  filtre('brillGroc', '#ffb300', 3, 0.95, 0);
+  for (const nom of ['fons', 'telegraf', 'vies', 'estacions', 'minut', 'missatgers', 'trens', 'missatges', 'accidents', 'etiquetes'])
+    CAPA[nom] = S('g', { id: 'capa-' + nom }, svg);
+  dibuixaFons(); dibuixaTelegraf(); dibuixaVies(); for (const e of DADES.estacions) dibuixaEstacio(e); dibuixaRegle();
+}
+
+function turo(base, alcada, llavor) {
+  const rnd = pseudoAleatori(llavor);
+  let d = `M0 ${ESC.H} L0 ${base}`, x = 0;
+  while (x < ESC.W) { const pas = 110 + rnd() * 120, cim = base - alcada * (0.35 + rnd() * 0.65); d += ` Q${x + pas / 2} ${cim} ${x + pas} ${base - rnd() * alcada * 0.25}`; x += pas; }
+  return d + ` L${ESC.W} ${ESC.H} Z`;
+}
+function arbre(g, x, y, mida, tipus) {
+  if (tipus === 'xiprer') {
+    S('ellipse', { cx: x, cy: y - mida * 1.2, rx: mida * 0.42, ry: mida * 1.25, fill: '#5c7a43' }, g);
+    S('ellipse', { cx: x - mida * 0.12, cy: y - mida * 1.4, rx: mida * 0.18, ry: mida * 0.8, fill: '#7a9a58', opacity: 0.6 }, g);
+    return;
+  }
+  S('rect', { x: x - mida * 0.13, y: y - mida * 0.9, width: mida * 0.26, height: mida * 0.9, fill: '#6d5338' }, g);
+  S('circle', { cx: x, cy: y - mida * 1.25, r: mida * 0.75, fill: tipus === 'clar' ? '#86a35e' : '#6f8f4e' }, g);
+  S('circle', { cx: x - mida * 0.25, cy: y - mida * 1.45, r: mida * 0.35, fill: '#9cb872', opacity: 0.55 }, g);
+}
+function casa(g, x, y, ample, color) {
+  S('rect', { x: x - ample / 2, y: y - ample * 0.62, width: ample, height: ample * 0.62, fill: color, stroke: '#8f7c5c', 'stroke-width': 0.6 }, g);
+  S('path', { d: `M${x - ample / 2 - 2} ${y - ample * 0.62} L${x} ${y - ample} L${x + ample / 2 + 2} ${y - ample * 0.62} Z`, fill: '#a0493a' }, g);
+  S('rect', { x: x - ample * 0.12, y: y - ample * 0.42, width: ample * 0.24, height: ample * 0.2, fill: '#f6eccb' }, g);
+}
+
+function dibuixaFons() {
+  const g = CAPA.fons, W = ESC.W, H = ESC.H, y0 = G.y0;
+  S('rect', { x: 0, y: 0, width: W, height: H, fill: 'url(#gCel)' }, g);
+  CAPA.sol = S('circle', { cx: 1500, cy: 240, r: 52, fill: 'url(#gSol)' }, g);
+  CAPA.solNucli = S('circle', { cx: 1500, cy: 240, r: 15, fill: '#fff2bd' }, g);
+  S('path', { d: turo(268, 70, 7), fill: 'url(#gTuroLluny)' }, g);
+  S('path', { d: turo(292, 46, 3), fill: 'url(#gTuroMig)' }, g);
+  S('rect', { x: 0, y: 298, width: W, height: H - 298, fill: 'url(#gTerra)' }, g);
+  const rnd = pseudoAleatori(11);
+  for (let i = 0; i < 9; i++) {   // camps
+    const x = rnd() * W, y = 440 + rnd() * 110, a = 160 + rnd() * 220;
+    S('path', { d: `M${x} ${y} l${a} -14 l40 30 l-${a} 14 Z`, fill: i % 2 ? '#c9ba8c' : '#b9c58f', opacity: 0.35 }, g);
+  }
+  // Riu que passa per sota del tram B-C (km 11) i pont de pedra
+  const xr = xKm(11);
+  S('path', { d: `M${xr - 30} 298 C${xr + 30} 360 ${xr - 60} 450 ${xr - 10} 600`, fill: 'none', stroke: '#8fbfd4', 'stroke-width': 24, 'stroke-linecap': 'round' }, g);
+  S('path', { d: `M${xr - 30} 298 C${xr + 30} 360 ${xr - 60} 450 ${xr - 10} 600`, fill: 'none', stroke: '#bfe0ec', 'stroke-width': 9, opacity: 0.8 }, g);
+  const xp = xr + 2;
+  S('rect', { x: xp - 34, y: y0 + 3, width: 68, height: 15, fill: '#b9a888', stroke: '#8c7a5b', 'stroke-width': 1 }, g);
+  for (const dx of [-17, 17]) S('path', { d: `M${xp + dx - 11} ${y0 + 18} A11 9 0 0 1 ${xp + dx + 11} ${y0 + 18} Z`, fill: '#6f8792' }, g);
+  // Viles: unes quantes cases al voltant de cada estació
+  for (const e of DADES.estacions) {
+    const cx = xKm(e.km);
+    for (const [dx, a, c] of [[-92, 20, '#eadcc0'], [-74, 15, '#e3d2b0'], [84, 18, '#eadcc0'], [104, 14, '#dfcda9']]) {
+      const x = cx + dx;
+      if (x > 20 && x < W - 20) casa(g, x, 300, a, c);
+    }
+  }
+  // Arbres (posicions fixes: no depenen de cap aleatorietat de la simulació)
+  const zonaLliure = x => DADES.estacions.every(e => Math.abs(x - xKm(e.km)) > G.SW + 60);
+  for (let i = 0; i < 46; i++) {
+    const x = 20 + rnd() * (W - 40);
+    if (i < 18) { if (zonaLliure(x)) arbre(g, x, 300, 6 + rnd() * 4, rnd() < 0.35 ? 'xiprer' : 'rodo'); }
+    else arbre(g, x, 470 + rnd() * 70, 9 + rnd() * 6, rnd() < 0.3 ? 'xiprer' : rnd() < 0.5 ? 'clar' : 'rodo');
+  }
+}
+
+function dibuixaTelegraf() {
+  const g = CAPA.telegraf;
+  DADES.estacions.forEach((e, i) => {
+    const xs = xKm(e.km) + 2, sortida = CENTRAL.x + (i - 2) * 24, ycreuer = 196, sostre = yDalt(e.id) - 66;
+    const d = `M${sortida} ${CENTRAL.y + 28} C${sortida} ${CENTRAL.y + 90} ${xs} ${ycreuer - 60} ${xs} ${ycreuer} L${xs} ${sostre}`;
+    S('path', { d, fill: 'none', stroke: '#f6f0e0', 'stroke-width': 3.2, opacity: 0.55 }, g);
+    const el = S('path', { d, fill: 'none', stroke: COLOR.fil, 'stroke-width': 1.5, 'stroke-linecap': 'round', class: 'fil' }, g);
+    titol(el, `Línia de telègraf entre l'estació ${e.id} i la central`);
+    const tall = S('g', { visibility: 'hidden' }, g);
+    FILS[e.id] = { el, tall, llarg: 0 };
+  });
+  // Edifici de la central de circulació
+  const c = S('g', { transform: `translate(${CENTRAL.x} ${CENTRAL.y})` }, g);
+  CAPA.central = c;
+  S('rect', { x: -86, y: -24, width: 172, height: 52, rx: 2, fill: '#efe1c0', stroke: '#8a7556', 'stroke-width': 1.2 }, c);
+  S('path', { d: 'M-94 -24 L0 -50 L94 -24 Z', fill: '#6e2f25', stroke: '#4f211a', 'stroke-width': 1 }, c);
+  S('rect', { x: -58, y: -18, width: 116, height: 15, rx: 2, fill: '#1f4d3a' }, c);
+  T(c, { x: 0, y: -7, 'text-anchor': 'middle', 'font-size': 10.5, 'font-weight': 700, fill: '#f7efd9', 'letter-spacing': 1.5 }, 'CENTRAL DE CIRCULACIÓ');
+  for (const x of [-74, -56, 40, 58]) S('rect', { x, y: 2, width: 12, height: 15, fill: '#f6eccb', stroke: '#8a7556', 'stroke-width': 0.8 }, c);
+  S('rect', { x: -7, y: 6, width: 14, height: 22, fill: '#6b4a2e' }, c);
+  RELL.central = creaRellotge(c, -24, 13, 11);
+  T(c, { x: 24, y: 17, 'font-size': 9, fill: '#5a5040', 'text-anchor': 'middle' }, '⌁ telègraf');
+}
+function llargFil(est) { const f = FILS[est]; if (!f.llarg) f.llarg = f.el.getTotalLength(); return f.llarg; }
+function puntFil(est, t) { return FILS[est].el.getPointAtLength(clamp(t, 0, 1) * llargFil(est)); }
+
+function pathTram(tram, via) {
+  const xa = vora(tram.oest, 'est'), xb = vora(tram.est, 'oest'), y = yViaTram(via), g = G.gola, y0 = G.y0;
+  if (via === 'U') return `M${xa} ${y0} L${xb} ${y0}`;
+  return `M${xa} ${y0} C${xa + g * 0.6} ${y0} ${xa + g * 0.4} ${y} ${xa + g} ${y} L${xb - g} ${y} C${xb - g * 0.4} ${y} ${xb - g * 0.6} ${y0} ${xb} ${y0}`;
+}
+function dibuixaCarril(g, d, balast) {
+  if (balast !== false) S('path', { d, fill: 'none', stroke: '#c9bda0', 'stroke-width': 11, 'stroke-linecap': 'round' }, g);
+  S('path', { d, fill: 'none', stroke: '#76604b', 'stroke-width': 7.5, 'stroke-dasharray': '1.7 3.1' }, g);
+  S('path', { d, fill: 'none', stroke: '#363636', 'stroke-width': 3.8 }, g);
+  S('path', { d, fill: 'none', stroke: '#e2dac9', 'stroke-width': 1.5 }, g);
+}
+function dibuixaVies() {
+  const g = CAPA.vies;
+  for (const t of DADES.trams) {
+    for (const v of t.vies) dibuixaCarril(g, pathTram(t, v));
+    const xm = (vora(t.oest, 'est') + vora(t.est, 'oest')) / 2, y = G.y0 + 100;
+    const p = S('g', { transform: `translate(${xm} ${y})` }, g);
+    S('rect', { x: -78, y: -14, width: 156, height: 32, rx: 7, fill: 'rgba(255,253,246,.82)', stroke: '#cdbf9f', 'stroke-width': 0.8 }, p);
+    T(p, { x: 0, y: 0, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 700, fill: '#2b2419' }, `${t.id} · ${t.km} km · ${t.vies.length === 2 ? 'via doble' : 'via única'}`);
+    T(p, { x: 0, y: 13, 'text-anchor': 'middle', 'font-size': 10, fill: '#6a5f4a' }, `viatgers ${t.minuts.V}′ · mercaderies ${t.minuts.M}′`);
+    if (t.vies.length === 2) {
+      const xa = vora(t.oest, 'est') + G.gola + 34, xb = vora(t.est, 'oest') - G.gola - 34;
+      T(g, { x: xa, y: G.y0 - G.dt - 7, 'font-size': 9, fill: '#5d5340' }, 'via 1 →');
+      T(g, { x: xb, y: G.y0 + G.dt + 13, 'font-size': 9, fill: '#5d5340', 'text-anchor': 'end' }, '← via 2');
+    }
+  }
+}
+function topall(g, x, y, cap) {
+  S('rect', { x: x - 2, y: y - 5, width: 4, height: 10, fill: '#8b2b1f', stroke: '#5a1a12', 'stroke-width': 0.6 }, g);
+  S('line', { x1: x + (cap === 'esquerra' ? -2 : 2), y1: y - 5, x2: x + (cap === 'esquerra' ? -2 : 2), y2: y + 5, stroke: '#f3e9d2', 'stroke-width': 1 }, g);
+}
+function dibuixaEstacio(e) {
+  const g = S('g', { class: 'estacio' }, CAPA.estacions);
+  const cx = xKm(e.km), yd = yDalt(e.id), y0 = G.y0, SW = G.SW, gola = G.gola;
+  const tO = e.costats.includes('oest'), tE = e.costats.includes('est');
+  const yBaix = e.viaMorta ? yVia(e.id, 'M') : yVia(e.id, e.vies[e.vies.length - 1]);
+  S('rect', { x: cx - SW, y: yd - 20, width: 2 * SW, height: yBaix - yd + 34, rx: 10, fill: '#ece3c9', opacity: 0.85 }, g);
+  S('rect', { x: cx - SW + 12, y: yd - 17, width: 2 * SW - 24, height: 8, rx: 1.5, fill: '#d6cdb9', stroke: '#b0a387', 'stroke-width': 0.8 }, g);
+  // Edifici de l'estació (amb l'aïllador del telègraf al carener)
+  const ed = S('g', { transform: `translate(${cx + 2} ${yd - 17})` }, g);
+  S('rect', { x: -27, y: -32, width: 54, height: 32, fill: '#efe1c0', stroke: '#8a7556', 'stroke-width': 1 }, ed);
+  S('path', { d: 'M-32 -32 L0 -49 L32 -32 Z', fill: '#9b3b2e', stroke: '#6e2a20', 'stroke-width': 1 }, ed);
+  S('rect', { x: -12, y: -29, width: 24, height: 11, rx: 1.5, fill: '#1f4d3a' }, ed);
+  T(ed, { x: 0, y: -20.5, 'text-anchor': 'middle', 'font-size': 9.5, 'font-weight': 700, fill: '#f7efd9', 'font-family': 'Georgia, serif' }, e.id);
+  S('rect', { x: -4.5, y: -14, width: 9, height: 14, fill: '#6b4a2e' }, ed);
+  for (const x of [-22, 13]) S('rect', { x, y: -13, width: 9, height: 9, fill: '#f6eccb', stroke: '#8a7556', 'stroke-width': 0.7 }, ed);
+  S('circle', { cx: 0, cy: -49, r: 2, fill: '#f3e9d2', stroke: '#6b5a3e', 'stroke-width': 0.8 }, ed);
+  titol(ed, `Estació ${e.id} (km ${e.km})`);
+  // Vies de l'estació
+  const xi = tO ? cx - SW + gola : cx - SW + 8, xf = tE ? cx + SW - gola : cx + SW - 8;
+  for (const v of e.vies) {
+    const y = yVia(e.id, v);
+    dibuixaCarril(g, `M${xi} ${y} L${xf} ${y}`, false);
+    if (!tO) topall(g, xi - 3, y, 'esquerra');
+    if (!tE) topall(g, xf + 3, y, 'dreta');
+    T(g, { x: tO ? xi + 3 : xi + 6, y: y - 5, 'font-size': 7.5, fill: '#7a6a50' }, v);
+  }
+  if (e.viaMorta) {
+    const y = yVia(e.id, 'M'), aEst = e.viaMorta.costat === 'est';
+    const a = aEst ? cx - 14 : cx - SW + gola, b = aEst ? cx + SW - gola : cx + 14;
+    dibuixaCarril(g, `M${a} ${y} L${b} ${y}`, false);
+    topall(g, aEst ? a - 3 : b + 3, y, aEst ? 'esquerra' : 'dreta');
+    T(g, { x: aEst ? a + 4 : b - 4, y: y + 12, 'font-size': 8, fill: '#7a6a50', 'text-anchor': aEst ? 'start' : 'end' }, 'via morta');
+  }
+  // Agulles: totes les posicions (fines) i el traç actiu (s'actualitza cada minut)
+  for (const c of e.costats) {
+    const xs = vora(e.id, c), xe = c === 'est' ? xs - gola : xs + gola;
+    for (const v of posicionsDe(e.id, c)) dibuixaCarril(g, corba(xs, y0, xe, yVia(e.id, v)), false);
+    const actiu = S('path', { d: '', fill: 'none', stroke: '#ffd24a', 'stroke-width': 2.4, 'stroke-linecap': 'round' }, CAPA.minut);
+    const nus = S('circle', { cx: xs, cy: y0, r: 3.6, fill: '#1d2124', stroke: '#fff', 'stroke-width': 1 }, CAPA.minut);
+    const etiqueta = T(CAPA.minut, { x: xs + (c === 'est' ? 7 : -7), y: y0 - 15, 'font-size': 10, 'font-weight': 700, fill: '#2b2419', 'text-anchor': c === 'est' ? 'start' : 'end', 'paint-order': 'stroke', stroke: '#f5efdf', 'stroke-width': 3 }, '');
+    AGU[e.id + '-' + c] = { actiu, nus, etiqueta, xs, xe, est: e.id, costat: c };
+  }
+  // Rellotge de l'estació sobre un pal (marca el que marca, no l'hora real)
+  const xr = cx - 41;
+  S('line', { x1: xr, y1: yd - 17, x2: xr, y2: yd - 36, stroke: '#4a3b28', 'stroke-width': 2 }, g);
+  RELL[e.id] = creaRellotge(g, xr, yd - 48, 12, true);
+  // Persona de banderes a l'andana i rètol amb l'estat de la bandera
+  const pb = S('g', { transform: `translate(${cx + 42} ${yd - 17})` }, g);
+  BAND[e.id] = creaPersonaBandera(pb);
+  const xip = S('g', { transform: `translate(${cx} ${yXip(e.id)})` }, CAPA.minut);
+  const xipFons = S('rect', { x: -52, y: -10, width: 104, height: 19, rx: 9.5, fill: '#fdecec', stroke: '#e3a3a3', 'stroke-width': 1 }, xip);
+  const xipText = T(xip, { x: 0, y: 4, 'text-anchor': 'middle', 'font-size': 10.5, 'font-weight': 700, fill: '#8e1c1c' }, 'atura');
+  Object.assign(BAND[e.id], { xip, xipFons, xipText });
+}
+function dibuixaRegle() {
+  const g = CAPA.fons, y = 568;
+  S('line', { x1: xKm(0), y1: y, x2: xKm(36), y2: y, stroke: '#7d7260', 'stroke-width': 1.2 }, g);
+  for (let k = 0; k <= 36; k++) {
+    const llarg = k % 6 === 0 ? 7 : k % 2 === 0 ? 4 : 2.5;
+    S('line', { x1: xKm(k), y1: y, x2: xKm(k), y2: y + llarg, stroke: '#7d7260', 'stroke-width': 1 }, g);
+    if (k % 6 === 0) T(g, { x: xKm(k), y: y + 19, 'text-anchor': 'middle', 'font-size': 10.5, fill: '#6a5f4a' }, k + ' km');
+  }
+  for (const e of DADES.estacions) {
+    const x = xKm(e.km);
+    S('path', { d: `M${x - 6} ${y - 9} L${x + 6} ${y - 9} L${x} ${y - 1} Z`, fill: '#1f4d3a' }, g);
+    T(g, { x, y: y - 13, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 700, fill: '#1f4d3a' }, e.id);
+  }
+}
+
+
+/* ---------- UI-FIGURES: trens, rellotges, persones i sobres ---------- */
+const VERMELL_BASTIDOR = '#a3271f';
+const ESCALA_TREN = 0.88;
+
+function creaRellotge(pare, x, y, r, ambText) {
+  const g = S('g', { transform: `translate(${x} ${y})` }, pare);
+  const marc = S('circle', { r: r + 1.8, fill: '#3b3024' }, g);
+  S('circle', { r, fill: '#fffaf0' }, g);
+  for (let i = 0; i < 12; i++) {
+    const a = i * Math.PI / 6, l = i % 3 === 0 ? r * 0.26 : r * 0.13;
+    S('line', { x1: Math.sin(a) * (r - l - 0.8), y1: -Math.cos(a) * (r - l - 0.8), x2: Math.sin(a) * (r - 0.8), y2: -Math.cos(a) * (r - 0.8), stroke: '#3b3024', 'stroke-width': i % 3 === 0 ? 1.1 : 0.6 }, g);
+  }
+  const h = S('line', { x1: 0, y1: 0, x2: 0, y2: -r * 0.5, stroke: '#1d1d1d', 'stroke-width': 1.8, 'stroke-linecap': 'round' }, g);
+  const m = S('line', { x1: 0, y1: 0, x2: 0, y2: -r * 0.8, stroke: '#1d1d1d', 'stroke-width': 1.1, 'stroke-linecap': 'round' }, g);
+  S('circle', { r: 1.3, fill: VERMELL_BASTIDOR }, g);
+  const R = { g, h, m, marc, r };
+  if (ambText) {
+    const t = S('g', { transform: `translate(0 ${-r - 12})` }, g);
+    R.fonsText = S('rect', { x: -20, y: -9, width: 40, height: 14, rx: 4, fill: '#fffdf6', stroke: '#b9ae97', 'stroke-width': 0.8 }, t);
+    R.text = T(t, { x: 0, y: 2, 'text-anchor': 'middle', 'font-size': 10, 'font-weight': 700, fill: '#2b2419' }, '--:--');
+    R.insignia = T(t, { x: 23, y: 2, 'text-anchor': 'start', 'font-size': 9.5, 'font-weight': 700, fill: COLOR.perill, 'paint-order': 'stroke', stroke: '#f5efdf', 'stroke-width': 3 }, '');
+  }
+  return R;
+}
+function posaRellotge(R, minuts) {          // minuts (poden ser fraccionaris, per a l'animació)
+  R.h.setAttribute('transform', `rotate(${(minuts / 60 % 12) * 30})`);
+  R.m.setAttribute('transform', `rotate(${(minuts % 60) * 6})`);
+}
+
+function creaPersonaBandera(g) {
+  S('line', { x1: -2.2, y1: 0, x2: -0.4, y2: -8, stroke: '#2b2b2b', 'stroke-width': 1.7 }, g);
+  S('line', { x1: 2.2, y1: 0, x2: 0.4, y2: -8, stroke: '#2b2b2b', 'stroke-width': 1.7 }, g);
+  S('rect', { x: -3.4, y: -16.5, width: 6.8, height: 9.5, rx: 2.2, fill: '#1f4d3a' }, g);
+  S('circle', { cx: 0, cy: -19.6, r: 2.9, fill: '#e9c9a3', stroke: '#6b4a2e', 'stroke-width': 0.5 }, g);
+  S('rect', { x: -3.4, y: -23.4, width: 6.8, height: 2.2, rx: 0.7, fill: '#1d1d1d' }, g);
+  S('line', { x1: 2, y1: -14.5, x2: 6.4, y2: -19.5, stroke: '#1f4d3a', 'stroke-width': 1.6, 'stroke-linecap': 'round' }, g);
+  S('line', { x1: 6.4, y1: -12, x2: 6.4, y2: -33, stroke: '#5b4630', 'stroke-width': 1.2 }, g);
+  const tela = S('path', { d: 'M6.4 -33 L18.5 -30.2 L6.4 -26.6 Z', fill: COLOR.vermell, stroke: '#00000033', 'stroke-width': 0.5, class: 'tela' }, g);
+  return { grup: g, tela };
+}
+
+function roda(g, x, y, r) {
+  S('circle', { cx: x, cy: y, r, fill: VERMELL_BASTIDOR, stroke: '#151515', 'stroke-width': 0.9 }, g);
+  const radis = S('g', { class: 'radis' }, g);
+  for (let i = 0; i < 3; i++) {
+    const a = i * Math.PI / 3, k = r - 0.7;
+    S('line', { x1: x - Math.cos(a) * k, y1: y - Math.sin(a) * k, x2: x + Math.cos(a) * k, y2: y + Math.sin(a) * k, stroke: '#151515', 'stroke-width': 0.55 }, radis);
+  }
+  S('circle', { cx: x, cy: y, r: Math.max(0.7, r * 0.24), fill: '#d9c27a' }, g);
+}
+function locomotora(g, x0) {
+  const l = S('g', { transform: `translate(${x0} 0)` }, g);
+  for (const k of [1, 2, 3]) S('circle', { cx: 25.4, cy: -27, r: 2.7, fill: '#f1eee8', class: 'fum f' + k }, l);
+  for (const k of [1, 2, 3]) S('circle', { cx: 15, cy: -24, r: 3.2, fill: '#3a3a3a', class: 'fumNegre f' + k }, l);
+  S('rect', { x: 2, y: -9.8, width: 28.6, height: 2.1, fill: VERMELL_BASTIDOR }, l);
+  S('rect', { x: 9, y: -17.4, width: 17.6, height: 7.9, rx: 2.4, fill: '#232323' }, l);
+  for (const x of [13.2, 17.8, 22.3]) S('line', { x1: x, y1: -17.3, x2: x, y2: -9.7, stroke: '#b8892d', 'stroke-width': 0.9 }, l);
+  S('rect', { x: 25.3, y: -18, width: 3.5, height: 8.6, rx: 1.3, fill: '#151515' }, l);
+  S('rect', { x: 24, y: -23.6, width: 2.8, height: 6.2, fill: '#151515' }, l);
+  S('rect', { x: 23.2, y: -24.9, width: 4.4, height: 1.7, rx: 0.5, fill: '#b8892d' }, l);
+  S('path', { d: 'M15.2 -17.4 Q17.4 -21.9 19.6 -17.4 Z', fill: '#b8892d' }, l);
+  S('rect', { x: 1.2, y: -22.6, width: 9.3, height: 13.2, rx: 0.8, fill: '#1f4d3a', stroke: '#163a2b', 'stroke-width': 0.6 }, l);
+  S('rect', { x: 2.9, y: -20.8, width: 5.3, height: 4.7, rx: 0.6, fill: '#f3e7c4' }, l);
+  S('rect', { x: 0.2, y: -24, width: 11.3, height: 1.8, rx: 0.6, fill: '#151515' }, l);
+  S('rect', { x: 30.4, y: -9.2, width: 1.8, height: 2.5, fill: '#555' }, l);
+  S('circle', { cx: 28.8, cy: -12.4, r: 1.15, fill: '#ffd75e', stroke: '#8a6b12', 'stroke-width': 0.4 }, l);
+  roda(l, 10.6, -4.4, 4.4); roda(l, 19.8, -4.4, 4.4); roda(l, 26.9, -2.8, 2.8);
+  S('line', { x1: 10.6, y1: -3.1, x2: 19.8, y2: -3.1, stroke: '#d8d8d8', 'stroke-width': 1.1, 'stroke-linecap': 'round' }, l);
+}
+function tender(g, x0) {
+  const t = S('g', { transform: `translate(${x0} 0)` }, g);
+  S('rect', { x: 0.4, y: -14.6, width: 12.2, height: 8.8, rx: 1, fill: '#1f4d3a', stroke: '#163a2b', 'stroke-width': 0.6 }, t);
+  S('path', { d: 'M1 -14.6 Q3 -17.6 5 -15.4 Q7.2 -18.2 9.4 -15.6 Q11.2 -17.2 12.2 -14.6 Z', fill: '#141414' }, t);
+  S('rect', { x: 0, y: -5.9, width: 13, height: 1.6, fill: VERMELL_BASTIDOR }, t);
+  roda(t, 3.4, -2.5, 2.5); roda(t, 9.6, -2.5, 2.5);
+}
+function cotxe(g, x0) {
+  const c = S('g', { transform: `translate(${x0} 0)` }, g);
+  S('rect', { x: 0, y: -15.6, width: 19, height: 10.6, rx: 1.6, fill: '#2f63b7', stroke: '#1e4482', 'stroke-width': 0.6 }, c);
+  S('rect', { x: -0.4, y: -17.2, width: 19.8, height: 2.4, rx: 1.2, fill: '#3b3b3b' }, c);
+  for (const x of [1.8, 6.2, 10.6, 15]) S('rect', { x, y: -13.6, width: 2.6, height: 3.7, rx: 0.4, fill: '#f6eccb' }, c);
+  S('line', { x1: 0.6, y1: -8.1, x2: 18.4, y2: -8.1, stroke: '#d4b266', 'stroke-width': 0.7 }, c);
+  S('rect', { x: 1, y: -5, width: 17, height: 1.4, fill: '#2a2a2a' }, c);
+  roda(c, 4, -2.4, 2.4); roda(c, 15, -2.4, 2.4);
+}
+function vago(g, x0, obert) {
+  const w = S('g', { transform: `translate(${x0} 0)` }, g);
+  if (obert) {
+    S('rect', { x: 0, y: -10.6, width: 13, height: 5.8, rx: 0.6, fill: '#b5561f', stroke: '#7d3a14', 'stroke-width': 0.6 }, w);
+    S('path', { d: 'M0.8 -10.6 Q3.5 -14.4 6.5 -11.8 Q9.5 -14.8 12.2 -10.6 Z', fill: '#2a2320' }, w);
+  } else {
+    S('rect', { x: 0, y: -14.2, width: 13, height: 9.4, rx: 0.6, fill: '#b5561f', stroke: '#7d3a14', 'stroke-width': 0.6 }, w);
+    for (const x of [3.25, 6.5, 9.75]) S('line', { x1: x, y1: -13.8, x2: x, y2: -5.2, stroke: '#8d4318', 'stroke-width': 0.5 }, w);
+    S('rect', { x: -0.3, y: -15.4, width: 13.6, height: 1.6, rx: 0.6, fill: '#5a3a20' }, w);
+  }
+  S('rect', { x: 0.6, y: -4.9, width: 11.8, height: 1.2, fill: '#2a2a2a' }, w);
+  roda(w, 3, -2.4, 2.4); roda(w, 10, -2.4, 2.4);
+}
+// Dibuixa la composició mirant cap a la dreta, centrada a x = 0, amb les rodes sobre y = 0
+function dibuixaComposicio(g, tipus) {
+  const parts = tipus === 'V' ? ['cotxe', 'cotxe', 'tender', 'loco'] : ['vago', 'obert', 'vago', 'tender', 'loco'];
+  const ample = { cotxe: 19, vago: 13, obert: 13, tender: 13, loco: 32.4 }, gap = 1.6;
+  const L = parts.reduce((s, p) => s + ample[p], 0) + gap * (parts.length - 1);
+  let x = -L / 2;
+  parts.forEach((p, i) => {
+    if (i > 0) S('line', { x1: x - gap - 0.3, y1: -6.6, x2: x + 0.3, y2: -6.6, stroke: '#2a2a2a', 'stroke-width': 1 }, g);
+    if (p === 'cotxe') cotxe(g, x); else if (p === 'vago') vago(g, x, false); else if (p === 'obert') vago(g, x, true);
+    else if (p === 'tender') tender(g, x); else locomotora(g, x);
+    x += ample[p] + gap;
+  });
+  return L;
+}
+// Un tren del mapa: posició (grup exterior), inclinació (accidents), dibuix (mirall si va cap a l'oest) i rètol
+function creaTren(tr) {
+  const g = S('g', { class: 'tren ' + tr.tipus, 'data-id': tr.id }, CAPA.trens);
+  const inclina = S('g', null, g);
+  const s = ESCALA_TREN, cos = S('g', { transform: `scale(${tr.sentit === 'est' ? s : -s} ${s})`, filter: 'url(#ombra)' }, inclina);
+  dibuixaComposicio(cos, tr.tipus);
+  const placa = S('g', { class: 'placa' }, CAPA.etiquetes);
+  const fonsPlaca = S('rect', { x: -21, y: -9, width: 42, height: 13, rx: 3.5, fill: '#fffdf6', stroke: '#8a7b5c', 'stroke-width': 0.8 }, placa);
+  S('rect', { x: -21, y: -9, width: 4, height: 13, rx: 1.5, fill: COLOR[tr.tipus] }, placa);
+  const textPlaca = T(placa, { x: 2, y: 1.2, 'text-anchor': 'middle', 'font-size': 9.5, 'font-weight': 700, fill: '#1d2124' }, tr.sentit === 'est' ? tr.id + ' ▸' : '◂ ' + tr.id);
+  const avis = S('g', { class: 'avis-avaria' }, placa);
+  S('path', { d: 'M0 -27 L8 -13 L-8 -13 Z', fill: '#ffd400', stroke: '#7a5a00', 'stroke-width': 0.8 }, avis);
+  T(avis, { x: 0, y: -15, 'text-anchor': 'middle', 'font-size': 9, 'font-weight': 800, fill: '#3a2a00' }, '!');
+  const avisText = T(avis, { x: 11, y: -16, 'font-size': 9.5, 'font-weight': 700, fill: '#6b4c00', 'paint-order': 'stroke', stroke: '#fff8e1', 'stroke-width': 3 }, 'avaria');
+  return { g, inclina, cos, placa, fonsPlaca, textPlaca, avis, avisText };
+}
+function creaMissatger(pare, cap) {
+  const g = S('g', null, pare);
+  const cos = S('g', { class: 'caminant', transform: cap === 'est' ? '' : 'scale(-1 1)' }, g);
+  S('line', { x1: 0, y1: -7.5, x2: 0, y2: 0, stroke: '#2d2440', 'stroke-width': 1.7, 'stroke-linecap': 'round', class: 'cama1' }, cos);
+  S('line', { x1: 0, y1: -7.5, x2: 0, y2: 0, stroke: '#2d2440', 'stroke-width': 1.7, 'stroke-linecap': 'round', class: 'cama2' }, cos);
+  S('rect', { x: -3, y: -16, width: 6.2, height: 9, rx: 2, fill: COLOR.violeta }, cos);
+  S('circle', { cx: 0.4, cy: -19, r: 2.7, fill: '#e9c9a3', stroke: '#6b4a2e', 'stroke-width': 0.5 }, cos);
+  S('path', { d: 'M-3.2 -20.6 L3.8 -20.6 L2.6 -23.4 L-2 -23.4 Z', fill: '#3a2a1c' }, cos);
+  S('rect', { x: 3, y: -14.5, width: 4.5, height: 5.5, fill: '#fffaf0', stroke: '#8a7556', 'stroke-width': 0.5 }, cos);
+  const text = T(g, { x: 0, y: 11, 'text-anchor': 'middle', 'font-size': 9.5, 'font-weight': 700, fill: '#3d2a66', 'paint-order': 'stroke', stroke: '#f5efdf', 'stroke-width': 3 }, '');
+  return { g, text };
+}
+function creaSobre(pare) {
+  const g = S('g', null, pare);
+  const fons = S('rect', { x: -7, y: -4.8, width: 14, height: 9.6, rx: 1.2, stroke: '#6b5a3e', 'stroke-width': 0.9 }, g);
+  const plec = S('path', { d: 'M-7 -4.8 L0 1 L7 -4.8', fill: 'none', stroke: '#6b5a3e', 'stroke-width': 0.8 }, g);
+  const segell = S('circle', { cx: 0, cy: 1.4, r: 1.7 }, g);
+  const creu = T(g, { x: 0, y: -8, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 800, fill: COLOR.perill, visibility: 'hidden' }, '✖');
+  return { g, fons, plec, segell, creu };
+}
+function estrella(n, ra, rb) {
+  let d = '';
+  for (let i = 0; i < 2 * n; i++) { const a = i * Math.PI / n, r = i % 2 ? rb : ra; d += (i ? 'L' : 'M') + (Math.cos(a) * r).toFixed(1) + ' ' + (Math.sin(a) * r).toFixed(1); }
+  return d + 'Z';
+}
+// Tren petit dins d'un SVG qualsevol (logotip i targetes dels maquinistes)
+function minitren(svg, tipus, sentit) {
+  svg.textContent = '';
+  S('line', { x1: -50, y1: 2.6, x2: 50, y2: 2.6, stroke: '#3a3a3a', 'stroke-width': 1.4 }, svg);
+  const g = S('g', { transform: `translate(0 2) scale(${sentit === 'oest' ? -1 : 1} 1)` }, svg);
+  dibuixaComposicio(g, tipus);
+}
+
+
+/* ---------- UI-MINUT: el que canvia cada minut (agulles, banderes, rellotges, telègraf, trens, accidents) ---------- */
+const TRENS_DIB = new Map();   // id -> dibuix del tren (creaTren)
+
+function preparaTelegraf() {   // marques de «línia tallada» a mig fil (cal que el fil ja sigui al document)
+  for (const e of DADES.estacions) {
+    const F = FILS[e.id], p = puntFil(e.id, 0.42);
+    F.tall.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`);
+    S('circle', { r: 11, fill: '#fff4d6', stroke: COLOR.perill, 'stroke-width': 1.4 }, F.tall);
+    S('path', { d: 'M-2.5 -8 L3.5 -1 L-0.5 0 L3 8 L-4 -0.5 L0 -1.5 Z', fill: '#ffcc00', stroke: '#8a5a00', 'stroke-width': 0.8 }, F.tall);
+    T(F.tall, { x: 15, y: 4, 'font-size': 11, 'font-weight': 700, fill: COLOR.perill, 'paint-order': 'stroke', stroke: '#fff8e8', 'stroke-width': 3 }, `línia de ${e.id} tallada`);
+  }
+}
+function reiniciaTrensDibuixats() {
+  for (const d of TRENS_DIB.values()) { d.g.remove(); d.placa.remove(); }
+  TRENS_DIB.clear();
+  for (const el of [...CAPA.missatges.children, ...CAPA.missatgers.children]) el.remove();
+  SOBRES.clear(); CAMINANTS.clear();
+}
+function posTrenEscena(tr) {   // posició al mapa a partir de l'estat real (per a les marques d'accident)
+  if (tr.estat === 'estacio') return { x: xKm(EST[tr.estacio].km), y: yVia(tr.estacio, tr.via) };
+  if (tr.estat === 'tram') return { x: xDinsTram(tr.tram, tr.pos), y: yViaTram(tr.viaTram) };
+  return null;
+}
+function nomTipus(t) { return t === 'V' ? 'viatgers' : 'mercaderies'; }
+function descripcioTren(tr) {
+  const on = tr.estat === 'estacio' ? `aturat a ${tr.estacio}, via ${tr.via}` : `pel tram ${tr.tram} (${nomViaTram(tr.viaTram)}), km ${fmtKm(mon.kmDe(tr))}`;
+  return `${tr.id} · ${nomTipus(tr.tipus)} ${tr.origen}→${tr.desti} · ${tr.accidentat ? 'ACCIDENTAT · ' : tr.avariat ? `AVARIAT fins a les ${fmt(tr.avariaFins)} · ` : ''}${on}`;
+}
+
+function actualitzaMinut() {
+  const m = mon, t = m.ultimMinut;
+  // Agulles: el traç groc és la via on apunta; taronja si s'ha mogut aquest minut
+  for (const k of Object.keys(AGU)) {
+    const a = AGU[k], ag = m.agulles[k], mogut = m.agullesMogudesUltimMinut.includes(k);
+    a.actiu.setAttribute('d', corba(a.xs, G.y0, a.xe, yVia(a.est, ag.posicio)));
+    a.actiu.setAttribute('stroke', mogut ? COLOR.moviment : '#ffd24a');
+    a.actiu.setAttribute('class', mogut ? 'agulla-moguda' : '');
+    a.nus.setAttribute('fill', mogut ? COLOR.moviment : '#1d2124');
+    a.etiqueta.textContent = `${a.costat === 'est' ? 'E' : 'O'}→${ag.posicio}${mogut ? ' ⟳' : ''}`;
+    a.etiqueta.setAttribute('fill', mogut ? '#b45f00' : '#2b2419');
+    titol(a.nus, `Agulla ${a.costat} de ${a.est}: apunta a la via ${ag.posicio}${mogut ? " (s'ha mogut aquest minut)" : ''}`);
+  }
+  // Banderes i rellotges de les estacions
+  for (const e of DADES.estacions) {
+    const b = m.banderes[e.id], B = BAND[e.id], verd = b.estat === 'endavant';
+    B.tela.setAttribute('fill', verd ? COLOR.verd : COLOR.vermell);
+    B.grup.setAttribute('class', verd ? 'bandera-endavant' : '');
+    B.xipFons.setAttribute('fill', verd ? '#e6f3e7' : '#fdecec');
+    B.xipFons.setAttribute('stroke', verd ? '#8fc694' : '#e3a3a3');
+    B.xipText.setAttribute('fill', verd ? '#1f5d22' : '#8e1c1c');
+    B.xipText.textContent = verd ? `endavant ${b.tren}` : 'atura';
+    titol(B.xip, `Bandera de ${e.id}: ${verd ? 'endavant tren ' + b.tren : 'atura'}`);
+    const R = RELL[e.id], desf = m.desfasament[e.id], mal = desf !== 0;
+    R.text.textContent = fmt(t + desf);
+    R.marc.setAttribute('fill', mal ? COLOR.perill : '#3b3024');
+    R.fonsText.setAttribute('stroke', mal ? COLOR.perill : '#b9ae97');
+    R.text.setAttribute('fill', mal ? COLOR.perill : '#2b2419');
+    R.insignia.textContent = mal ? (desf > 0 ? '+' : '−') + Math.abs(desf) + '′' : '';
+    titol(R.g, `Rellotge de l'estació ${e.id}: marca ${fmt(t + desf)} · hora real ${fmt(t)}`);
+  }
+  // Central i línies de telègraf (vermelles i tallades quan han caigut)
+  for (const e of DADES.estacions) {
+    const caiguda = m.liniaCaiguda(e.id, t), F = FILS[e.id];
+    F.el.setAttribute('stroke', caiguda ? COLOR.perill : COLOR.fil);
+    F.el.setAttribute('stroke-dasharray', caiguda ? '7 5' : 'none');
+    F.el.setAttribute('stroke-width', caiguda ? 2.2 : 1.5);
+    F.tall.setAttribute('visibility', caiguda ? 'visible' : 'hidden');
+  }
+  // Trens: crea els que apareixen, treu els que ja no hi són i posa'ls l'estat
+  const presents = new Set();
+  for (const tr of m.llistaTrens()) {
+    if (tr.estat !== 'estacio' && tr.estat !== 'tram') continue;
+    presents.add(tr.id);
+    let d = TRENS_DIB.get(tr.id);
+    if (!d) { d = creaTren(tr); TRENS_DIB.set(tr.id, d); }
+    const enMarxa = tr.estat === 'tram' && !tr.accidentat && !tr.avariat;
+    d.g.setAttribute('class', `tren ${tr.tipus}${enMarxa ? ' enMarxa' : ''}${tr.avariat ? ' avariat' : ''}${tr.accidentat ? ' accidentat' : ''}`);
+    d.avis.setAttribute('class', 'avis-avaria' + (tr.avariat && !tr.accidentat ? ' actiu' : ''));
+    d.avisText.textContent = tr.avariat ? `avaria · fins a les ${fmt(tr.avariaFins)}` : '';
+    d.fonsPlaca.setAttribute('fill', tr.accidentat ? '#ffe1e1' : '#fffdf6');
+    d.fonsPlaca.setAttribute('stroke', tr.accidentat ? COLOR.perill : '#8a7b5c');
+    d.textPlaca.textContent = tr.accidentat ? '✖ ' + tr.id : (tr.sentit === 'est' ? tr.id + ' ▸' : '◂ ' + tr.id);
+    let inclinacio = '';
+    if (tr.accidentat) {
+      const acc = m.accidents.find(a => a.trens.includes(tr.id));
+      const i = acc ? acc.trens.indexOf(tr.id) : 0;
+      inclinacio = acc && acc.tipus === 'descarrilament' ? 'translate(0 2) rotate(12)' : `rotate(${i % 2 ? -8 : 7})`;
+    }
+    d.inclina.setAttribute('transform', inclinacio);
+    d.inclina.setAttribute('filter', tr.accidentat ? 'url(#brillVermell)' : tr.avariat ? 'url(#brillGroc)' : 'none');
+    titol(d.g, descripcioTren(tr));
+  }
+  for (const [id, d] of TRENS_DIB) if (!presents.has(id)) { d.g.remove(); d.placa.remove(); TRENS_DIB.delete(id); }
+  // Explosions als llocs dels accidents
+  CAPA.accidents.textContent = '';
+  for (const a of m.accidents) {
+    const p = posTrenEscena(m.trens[a.trens[0]]);
+    if (!p) continue;
+    const g = S('g', { transform: `translate(${p.x.toFixed(1)} ${(p.y - 16).toFixed(1)})` }, CAPA.accidents);
+    const pulsa = S('g', { class: 'explosio' }, g);
+    S('path', { d: estrella(11, 17, 8), fill: '#ffb300', stroke: COLOR.perill, 'stroke-width': 1.6 }, pulsa);
+    S('path', { d: estrella(9, 9, 4.5), fill: '#ff5a1f' }, pulsa);
+    titol(g, `ACCIDENT a les ${a.hora}: ${a.tipus} · ${a.lloc} · ${a.trens.join(', ')}`);
+  }
+  dibuixaXips();
+}
+
+function dibuixaXips() {
+  const m = mon, t = m.ultimMinut, trens = m.llistaTrens();
+  const V = trens.filter(x => x.tipus === 'V'), M = trens.filter(x => x.tipus === 'M');
+  const arribats = l => l.filter(x => x.tArribadaFinal !== null).length;
+  const enCami = m.telegrames.filter(x => !x.perdut && x.tArribada > t).length, perduts = m.telegrames.filter(x => x.perdut).length;
+  const aPeu = m.missatgers.filter(x => !(x.arribat && x.tArribada <= t)).length;
+  const xips = [
+    [m.accidents.length ? 'perill' : 'ok', '💥', `${m.accidents.length} accident${m.accidents.length === 1 ? '' : 's'}`],
+    ['', '🚆', `viatgers arribats ${arribats(V)}/${V.length}`],
+    ['', '📦', `mercaderies ${arribats(M)}/${M.length}`],
+    [perduts ? 'perill' : '', '📨', `telegrames: ${enCami} en camí · ${perduts} perduts`],
+    [aPeu ? 'avis' : '', '🚶', `${aPeu} missatger${aPeu === 1 ? '' : 's'} a peu`],
+  ];
+  const cont = $('xips');
+  cont.textContent = '';
+  for (const [cls, ico, text] of xips) {
+    const s = document.createElement('span');
+    s.className = 'xip ' + cls;
+    s.textContent = ico + ' ' + text;
+    cont.appendChild(s);
+  }
+}
+
+
+/* ---------- UI-ANIMACIO: posicions interpolades, telegrames en camí, missatgers, càmera i línia de temps ---------- */
+const SOBRES = new Map(), CAMINANTS = new Map();
+let vista = { x: 0, y: 0, w: ESC.W, h: ESC.H }, segueix = '';
+
+// Posició al mapa d'un tren segons una instantània. Si n'hi ha dos a la mateixa via (xoc), es desplacen una mica.
+function posicionsInstantania(inst) {
+  const r = {}, perVia = {};
+  for (const id of Object.keys(inst).sort(cmp)) {
+    const s = inst[id];
+    if (s.estat === 'estacio') {
+      const e = EST[s.estacio], clau = s.estacio + s.via, n = perVia[clau] = (perVia[clau] || 0) + 1;
+      const xm = s.via === 'M' ? (e.viaMorta.costat === 'est' ? 14 : -14) : 0;
+      r[id] = { x: xKm(e.km) + xm + (n - 1) * 14, y: yVia(s.estacio, s.via) - (n - 1) * 4 };
+    } else r[id] = { x: xDinsTram(s.tram, s.pos), y: yViaTram(s.viaTram) };
+  }
+  return r;
+}
+function dibuixaAnimat() {
+  if (!mon) return;
+  const v = tempsVisual(), k = mon.ultimMinut, f = anim.f;
+  const ara = posicionsInstantania(historia.get(k) || {}), abans = posicionsInstantania(historia.get(k - 1) || {});
+  const plaques = [];
+  for (const [id, d] of TRENS_DIB) {
+    const pb = ara[id];
+    if (!pb) continue;
+    const pa = abans[id] || pb;
+    const x = lerp(pa.x, pb.x, f), y = lerp(pa.y, pb.y, f);
+    d.g.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
+    d.x = x; d.y = y;
+    plaques.push({ d, x, y: y - 28 });
+  }
+  // Els rètols que es trepitgen (trens molt a prop) s'apilen cap amunt
+  plaques.sort((a, b) => a.x - b.x || b.y - a.y);
+  const posades = [];
+  for (const p of plaques) {
+    while (posades.some(q => Math.abs(q.x - p.x) < 44 && Math.abs(q.y - p.y) < 13)) p.y -= 14;
+    posades.push(p);
+    p.d.placa.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`);
+  }
+  dibuixaSobres(v);
+  dibuixaCaminants(v);
+  // Sol (surt per l'est i puja cap al sud) i rellotges amb l'agulla dels minuts suau
+  const u = clamp((v - CONFIG.INICI) / (CONFIG.FI - CONFIG.INICI), 0, 1);
+  const sx = lerp(1585, 905, u), sy = 252 - 205 * Math.sin(u * Math.PI / 2);
+  CAPA.sol.setAttribute('cx', sx.toFixed(1)); CAPA.sol.setAttribute('cy', sy.toFixed(1));
+  CAPA.solNucli.setAttribute('cx', sx.toFixed(1)); CAPA.solNucli.setAttribute('cy', sy.toFixed(1));
+  for (const e of DADES.estacions) posaRellotge(RELL[e.id], v + mon.desfasament[e.id]);
+  posaRellotge(RELL.central, v);
+  if (RELL.icona) posaRellotge(RELL.icona, v);
+  if (segueix && TRENS_DIB.has(segueix)) {
+    const d = TRENS_DIB.get(segueix);
+    vista.x = d.x - vista.w / 2; vista.y = d.y - vista.h * 0.62;
+    aplicaVista();
+  }
+}
+// Telegrames: surten a mig minut d'enviament i arriben a l'inici del minut d'arribada.
+// Els perduts fan mig camí i desapareixen amb una creu vermella.
+function dibuixaSobres(v) {
+  const vius = new Set();
+  for (const tg of mon.telegrames) {
+    const dur = tg.tArribada - tg.tEnviament - 0.5, p = (v - (tg.tEnviament - 0.5)) / dur;
+    if (p < 0 || p >= (tg.perdut ? 1 : 1.02)) continue;
+    const est = tg.de === 'central' ? tg.a : tg.de;
+    vius.add(tg.id);
+    let s = SOBRES.get(tg.id);
+    if (!s) {
+      s = creaSobre(CAPA.missatges);
+      s.fons.setAttribute('fill', tg.perdut ? '#ffe3e3' : '#fffaf0');
+      s.segell.setAttribute('fill', tg.de === 'central' ? '#257de0' : '#2e9d3a');
+      if (tg.perdut) { s.fons.setAttribute('stroke', COLOR.perill); s.plec.setAttribute('stroke', COLOR.perill); }
+      titol(s.g, `Telegrama ${tg.de === 'central' ? 'central → ' + tg.a : tg.de + ' → central'} (${fmt(tg.tEnviament)}→${fmt(tg.tArribada)})${tg.perdut ? ' · PERDUT' : ''}: «${tg.text}»`);
+      SOBRES.set(tg.id, s);
+    }
+    const pf = tg.perdut ? Math.min(p, 0.5) : Math.min(p, 1);
+    const pt = puntFil(est, tg.de === 'central' ? pf : 1 - pf);
+    s.g.setAttribute('transform', `translate(${pt.x.toFixed(1)} ${pt.y.toFixed(1)})`);
+    s.g.setAttribute('opacity', tg.perdut && p > 0.5 ? (1 - (p - 0.5) * 2).toFixed(2) : 1);
+    s.creu.setAttribute('visibility', tg.perdut && p > 0.45 ? 'visible' : 'hidden');
+  }
+  for (const [id, s] of SOBRES) if (!vius.has(id)) { s.g.remove(); SOBRES.delete(id); }
+}
+function dibuixaCaminants(v) {
+  const vius = new Set();
+  for (const ms of mon.missatgers) {
+    const fr = (v - ms.tEnviament + 1) / ms.durada;
+    if (fr < 0 || fr >= 1) continue;
+    vius.add(ms.id);
+    const tram = TRAM[ms.tram], cap = EST[ms.a].km > EST[ms.de].km ? 'est' : 'oest';
+    let c = CAMINANTS.get(ms.id);
+    if (!c) {
+      c = creaMissatger(CAPA.missatgers, cap);
+      c.text.textContent = '→ ' + ms.a;
+      titol(c.g, `Missatger a peu de ${ms.de} cap a ${ms.a} pel tram ${ms.tram}: va sortir a les ${fmt(ms.tEnviament)} i arriba a les ${fmt(ms.tArribada)} (5 km/h)`);
+      CAMINANTS.set(ms.id, c);
+    }
+    const km = ms.kmInici + (ms.kmFi - ms.kmInici) * fr;
+    const x = xDinsTram(ms.tram, (km - EST[tram.oest].km) / tram.km), y = G.y0 + 38;
+    c.g.setAttribute('transform', `translate(${x.toFixed(1)} ${y})`);
+  }
+  for (const [id, c] of CAMINANTS) if (!vius.has(id)) { c.g.remove(); CAMINANTS.delete(id); }
+}
+
+/* Càmera: Ctrl + roda per fer zoom, arrossegar per moure's, i «segueix» un tren */
+function aplicaVista() {
+  vista.w = clamp(vista.w, ESC.W / 8, ESC.W); vista.h = vista.w * ESC.H / ESC.W;
+  vista.x = clamp(vista.x, 0, ESC.W - vista.w); vista.y = clamp(vista.y, 0, ESC.H - vista.h);
+  $('mapa').setAttribute('viewBox', `${vista.x.toFixed(1)} ${vista.y.toFixed(1)} ${vista.w.toFixed(1)} ${vista.h.toFixed(1)}`);
+}
+function zoom(factor, cx, cy) {
+  if (cx === undefined) { cx = vista.x + vista.w / 2; cy = vista.y + vista.h / 2; }
+  const w = clamp(vista.w * factor, ESC.W / 8, ESC.W), k = w / vista.w;
+  vista.x = cx - (cx - vista.x) * k; vista.y = cy - (cy - vista.y) * k; vista.w = w;
+  aplicaVista();
+}
+function puntEscena(ev) { const r = $('mapa').getBoundingClientRect(); return { x: vista.x + (ev.clientX - r.left) / r.width * vista.w, y: vista.y + (ev.clientY - r.top) / r.height * vista.h }; }
+function preparaCamera() {
+  const svg = $('mapa');
+  svg.addEventListener('wheel', ev => {
+    if (!ev.ctrlKey && !ev.metaKey) return;
+    ev.preventDefault();
+    const p = puntEscena(ev);
+    zoom(ev.deltaY > 0 ? 1.15 : 1 / 1.15, p.x, p.y);
+  }, { passive: false });
+  let arrossega = null;
+  svg.addEventListener('pointerdown', ev => { if (ev.button !== 0) return; arrossega = { x: ev.clientX, y: ev.clientY, vx: vista.x, vy: vista.y }; svg.setPointerCapture(ev.pointerId); svg.classList.add('arrossegant'); });
+  svg.addEventListener('pointermove', ev => {
+    if (!arrossega) return;
+    const r = svg.getBoundingClientRect();
+    if (Math.abs(ev.clientX - arrossega.x) + Math.abs(ev.clientY - arrossega.y) > 3 && segueix) { segueix = ''; $('selSegueix').value = ''; }
+    vista.x = arrossega.vx - (ev.clientX - arrossega.x) / r.width * vista.w;
+    vista.y = arrossega.vy - (ev.clientY - arrossega.y) / r.height * vista.h;
+    aplicaVista();
+  });
+  const deixa = () => { arrossega = null; svg.classList.remove('arrossegant'); };
+  svg.addEventListener('pointerup', deixa); svg.addEventListener('pointercancel', deixa);
+  $('btnZoomMes').onclick = () => zoom(1 / 1.4);
+  $('btnZoomMenys').onclick = () => zoom(1.4);
+  $('btnZoomTot').onclick = () => { segueix = ''; $('selSegueix').value = ''; vista = { x: 0, y: 0, w: ESC.W, h: ESC.H }; aplicaVista(); };
+  const sel = $('selSegueix');
+  for (const id of TRENS_IDS) { const o = document.createElement('option'); o.value = id; o.textContent = `${id} (${DADES.horari[id] ? 'viatgers' : 'mercaderies'})`; sel.appendChild(o); }
+  sel.onchange = () => {
+    segueix = sel.value;
+    if (segueix) { if (vista.w > ESC.W / 2.5) vista.w = ESC.W / 3.4; } else vista = { x: 0, y: 0, w: ESC.W, h: ESC.H };
+    aplicaVista(); dibuixaAnimat();
+  };
+}
+
+/* Línia de temps: arrossegar per anar a qualsevol minut; rombes = accidents del dia */
+const pctMinut = t => (t - CONFIG.INICI) / (CONFIG.FI - CONFIG.INICI) * 100;
+function preparaLiniaTemps() {
+  const hores = $('horesTemps');
+  for (let t = CONFIG.INICI; t <= CONFIG.FI; t += 30) { const s = document.createElement('span'); s.style.left = pctMinut(t) + '%'; s.textContent = fmt(t); hores.appendChild(s); }
+  const r = $('tempsRange');
+  r.min = CONFIG.INICI; r.max = CONFIG.FI;
+  r.addEventListener('input', () => { if (jugant) { jugant = false; $('btnPlay').innerHTML = '▶ Reprodueix'; } anarA(Number(r.value), false); });
+}
+function marquesLiniaTemps() {
+  const cont = $('marquesTemps');
+  cont.textContent = '';
+  const perMinut = new Map();
+  for (const a of diaComplet.accidents) (perMinut.get(a.t) || perMinut.set(a.t, []).get(a.t)).push(a);
+  for (const [t, llista] of perMinut) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'marca';
+    b.style.left = pctMinut(t) + '%';
+    b.title = llista.map(a => `${a.hora} · ${a.tipus} · ${a.lloc} (${a.trens.join(', ')})`).join('\n') + '\nClica per anar-hi';
+    b.setAttribute('aria-label', 'Accident a les ' + fmt(t));
+    b.onclick = () => { if (jugant) { jugant = false; $('btnPlay').innerHTML = '▶ Reprodueix'; } anarA(t, false); };
+    cont.appendChild(b);
+  }
+}
+function actualitzaLiniaTemps() {
+  const t = mon.ultimMinut;
+  $('tempsRange').value = t;
+  $('tempsFet').style.width = pctMinut(t) + '%';
+  for (const b of $('marquesTemps').children) b.classList.toggle('futur', parseFloat(b.style.left) > pctMinut(t) + 1e-6);
+}
+
+
+/* ---------- UI-GRAFIC: gràfic de marxa (temps cap a la dreta, posició cap avall) ---------- */
+const GR = { W: 1000, H: 330, esq: 74, dre: 58, dalt: 14, baix: 30 };
+const grX = t => GR.esq + (t - CONFIG.INICI) / (CONFIG.FI - CONFIG.INICI) * (GR.W - GR.esq - GR.dre);
+const grY = km => GR.dalt + km / 36 * (GR.H - GR.dalt - GR.baix);
+const grMinut = x => clamp(Math.round(CONFIG.INICI + (x - GR.esq) / (GR.W - GR.esq - GR.dre) * (CONFIG.FI - CONFIG.INICI)), CONFIG.INICI, CONFIG.FI);
+const GRC = {};   // capes del gràfic
+
+function preparaGrafic() {
+  const svg = $('grafic');
+  svg.setAttribute('viewBox', `0 0 ${GR.W} ${GR.H}`);
+  svg.textContent = '';
+  const fixa = S('g', null, svg);
+  // Trams de via única (on un xoc frontal és possible) i graella recessiva
+  for (const t of DADES.trams) if (t.vies.length === 1) {
+    const ya = grY(EST[t.oest].km), yb = grY(EST[t.est].km);
+    S('rect', { x: GR.esq, y: ya, width: GR.W - GR.esq - GR.dre, height: yb - ya, fill: '#f6efe0' }, fixa);
+    T(fixa, { x: GR.esq + 6, y: (ya + yb) / 2 + 4, 'font-size': 10.5, fill: '#9a8a66' }, `${t.id} · via única`);
+  }
+  for (let t = CONFIG.INICI; t <= CONFIG.FI; t += 30) {
+    const x = grX(t);
+    S('line', { x1: x, y1: GR.dalt, x2: x, y2: GR.H - GR.baix, stroke: '#ece5d4', 'stroke-width': 1 }, fixa);
+    T(fixa, { x, y: GR.H - GR.baix + 17, 'text-anchor': 'middle', 'font-size': 11, fill: '#6a6f76' }, fmt(t));
+  }
+  for (const e of DADES.estacions) {
+    const y = grY(e.km);
+    S('line', { x1: GR.esq, y1: y, x2: GR.W - GR.dre, y2: y, stroke: '#d9cfba', 'stroke-width': 1 }, fixa);
+    T(fixa, { x: GR.esq - 10, y: y + 4.5, 'text-anchor': 'end', 'font-size': 13, 'font-weight': 700, fill: '#1d2124' }, e.id);
+    T(fixa, { x: GR.esq - 26, y: y + 4, 'text-anchor': 'end', 'font-size': 10, fill: '#8a8f96' }, e.km + ' km');
+  }
+  // Horari previst dels viatgers (de fons, en el mateix color però molt clar)
+  for (const id of Object.keys(DADES.horari)) {
+    const pts = [];
+    for (const [est, arr, dep] of DADES.horari[id]) { if (arr) pts.push([hm(arr), EST[est].km]); if (dep) pts.push([hm(dep), EST[est].km]); }
+    S('polyline', { points: pts.map(([t, km]) => `${grX(t).toFixed(1)},${grY(km).toFixed(1)}`).join(' '), fill: 'none', stroke: COLOR.V, 'stroke-width': 1.5, opacity: 0.25, 'stroke-linejoin': 'round' }, fixa);
+  }
+  GRC.dades = S('g', null, svg);
+  // Capa de cursor: línia vertical que s'enganxa al minut i zona de captura més gran que les línies
+  GRC.cursor = S('line', { x1: 0, y1: GR.dalt, x2: 0, y2: GR.H - GR.baix, stroke: '#1d2124', 'stroke-width': 1, visibility: 'hidden' }, svg);
+  const zona = S('rect', { x: GR.esq, y: 0, width: GR.W - GR.esq - GR.dre, height: GR.H, fill: 'transparent' }, svg);
+  const tip = $('tooltipGrafic');
+  const minutDe = ev => { const r = svg.getBoundingClientRect(); return grMinut((ev.clientX - r.left) / r.width * GR.W); };
+  zona.addEventListener('pointermove', ev => {
+    const t = minutDe(ev), x = grX(t);
+    GRC.cursor.setAttribute('x1', x); GRC.cursor.setAttribute('x2', x); GRC.cursor.setAttribute('visibility', 'visible');
+    omplTooltip(tip, t);
+    const caixa = svg.parentElement.getBoundingClientRect(), px = ev.clientX - caixa.left, py = ev.clientY - caixa.top;
+    tip.style.display = 'block';
+    tip.style.left = Math.min(px + 14, caixa.width - tip.offsetWidth - 4) + 'px';
+    tip.style.top = Math.max(4, py - tip.offsetHeight - 10) + 'px';
+  });
+  zona.addEventListener('pointerleave', () => { GRC.cursor.setAttribute('visibility', 'hidden'); tip.style.display = 'none'; });
+  zona.addEventListener('click', ev => { if (jugant) { jugant = false; $('btnPlay').innerHTML = '▶ Reprodueix'; } anarA(minutDe(ev), false); });
+  // Llegenda (sempre visible: la identitat no depèn només del color)
+  const ll = $('llegendaGrafic');
+  ll.innerHTML = '';
+  for (const [estil, text] of [[`background:${COLOR.V}`, 'viatgers (recorregut real)'], [`background:${COLOR.M}`, 'mercaderies (recorregut real)'],
+    [`background:${COLOR.V};opacity:.3`, 'horari previst dels viatgers'], ['background:#1f4d3a;width:2px;height:12px', 'minut actual'], ['background:#f6efe0;height:10px;border:1px solid #e2d6bb', 'tram de via única']]) {
+    const s = document.createElement('span'), i = document.createElement('i');
+    i.setAttribute('style', estil); s.appendChild(i); s.appendChild(document.createTextNode(text)); ll.appendChild(s);
+  }
+  const s = document.createElement('span'); s.textContent = '✖ accident'; s.style.color = COLOR.perill; s.style.fontWeight = 700; ll.appendChild(s);
+}
+function omplTooltip(tip, t) {
+  tip.textContent = '';
+  const cap = document.createElement('div'); cap.className = 'tt-hora';
+  const inst = historia.get(t);
+  cap.textContent = fmt(t) + (inst ? '' : ' · encara no simulat: clica per anar-hi');
+  tip.appendChild(cap);
+  if (!inst) return;
+  const files = Object.keys(inst).map(id => ({ id, s: inst[id] })).sort((a, b) => a.s.km - b.s.km);
+  if (!files.length) { const d = document.createElement('div'); d.className = 'nota'; d.textContent = 'Cap tren a la línia'; tip.appendChild(d); }
+  for (const { id, s } of files) {
+    const fila = document.createElement('div'); fila.className = 'tt-fila';
+    const clau = document.createElement('i'); clau.style.background = COLOR[tipusTren(id)];
+    const valor = document.createElement('b'); valor.textContent = 'km ' + fmtKm(s.km);
+    const nom = document.createElement('span');
+    nom.textContent = `${id} · ${s.estat === 'estacio' ? 'a ' + s.estacio + ', via ' + s.via : 'tram ' + s.tram}${s.accidentat ? ' · ✖ accidentat' : s.avariat ? ' · ⚠ avariat' : ''}`;
+    fila.append(clau, valor, nom); tip.appendChild(fila);
+  }
+}
+function dibuixaGrafic() {
+  const g = GRC.dades;
+  if (!g) return;
+  g.textContent = '';
+  // Recorregut real de cada tren fins al minut actual (es talla on el tren no és a la línia)
+  const series = {};
+  for (const [t, inst] of historia) for (const id of Object.keys(inst)) (series[id] = series[id] || []).push([t, inst[id].km]);
+  const etiquetes = [];
+  for (const id of Object.keys(series).sort(cmp)) {
+    const punts = series[id].sort((a, b) => a[0] - b[0]), trossos = [];
+    let tros = [];
+    for (const p of punts) { if (tros.length && p[0] !== tros[tros.length - 1][0] + 1) { trossos.push(tros); tros = []; } tros.push(p); }
+    if (tros.length) trossos.push(tros);
+    const color = COLOR[tipusTren(id)];
+    for (const tr of trossos) S('polyline', { points: tr.map(([t, km]) => `${grX(t).toFixed(1)},${grY(km).toFixed(1)}`).join(' '), fill: 'none', stroke: color, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, g);
+    const [td, kd] = punts[punts.length - 1];
+    S('circle', { cx: grX(td), cy: grY(kd), r: 4, fill: color, stroke: '#fffdf8', 'stroke-width': 2 }, g);
+    etiquetes.push({ id, x: grX(td) + 7, y: grY(kd) + 4 });
+  }
+  // Rètols al final de cada línia (s'aparten si es trepitgen)
+  etiquetes.sort((a, b) => a.x - b.x || a.y - b.y);
+  const posats = [];
+  for (const e of etiquetes) {
+    const y0 = e.y, limit = GR.H - GR.baix - 2;
+    for (let k = 1; posats.some(p => Math.abs(p.x - e.x) < 34 && Math.abs(p.y - e.y) < 11) && k < 20; k++) e.y = y0 - k * 11;
+    if (e.y > limit) e.y = limit;
+    posats.push(e);
+    T(g, { x: e.x, y: e.y, 'font-size': 10.5, 'font-weight': 700, fill: '#1d2124', 'paint-order': 'stroke', stroke: '#fffdf8', 'stroke-width': 3 }, e.id);
+  }
+  // Accidents
+  for (const a of mon.accidents) {
+    const inst = historia.get(a.t), s = inst && inst[a.trens[0]];
+    if (!s) continue;
+    const mk = S('g', { transform: `translate(${grX(a.t).toFixed(1)} ${grY(s.km).toFixed(1)})` }, g);
+    S('circle', { r: 8, fill: '#fffdf8', stroke: COLOR.perill, 'stroke-width': 2 }, mk);
+    T(mk, { x: 0, y: 4, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 800, fill: COLOR.perill }, '✖');
+    titol(mk, `${a.hora} · ${a.tipus} · ${a.lloc} · ${a.trens.join(', ')}`);
+  }
+  // Minut actual
+  const xa = grX(mon.ultimMinut);
+  S('line', { x1: xa, y1: GR.dalt, x2: xa, y2: GR.H - GR.baix, stroke: '#1f4d3a', 'stroke-width': 2 }, g);
+  S('rect', { x: xa - 20, y: GR.H - GR.baix + 3, width: 40, height: 18, rx: 4, fill: '#1f4d3a' }, g);
+  T(g, { x: xa, y: GR.H - GR.baix + 16, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 700, fill: '#f7efd9' }, fmt(mon.ultimMinut));
+}
+
+
+/* ---------- UI-PANELLS: accidents, registres, llibretes i avaluació ---------- */
+const ICONA_EV = { aparicio: '✨', sortida: '🚂', arribada: '🏁', cotxeres: '🏠', avaria: '⚠️', accident: '💥', missatger: '🚶', rellotge: '🕰️', rebutjada: '⛔' };
+const NOM_EV = { aparicio: 'aparició', sortida: 'sortida', arribada: 'arribada', cotxeres: 'cotxeres', avaria: 'avaria', accident: 'accident', missatger: 'missatger', rellotge: 'rellotge', rebutjada: 'acció rebutjada' };
+
+function dibuixaPanells() { dibuixaAccidents(); dibuixaEsdeveniments(); dibuixaTelegrames(); dibuixaLlibretes(); }
+
+function dibuixaAccidents() {
+  const a = mon.accidents, cont = $('accidents');
+  if (!a.length) { cont.innerHTML = '<div class="cap-accident"><span style="font-size:20px">✔</span><span>Cap accident fins ara.</span></div>'; return; }
+  cont.innerHTML = a.map((x, i) => `<div class="acc" data-i="${i}" title="Clica per anar a aquest minut i seguir el tren"><div class="boom">💥</div><div><b>${escH(x.hora)} · ${escH(x.tipus)}</b><br>${escH(x.lloc)}<br><span class="nota">Trens: ${escH(x.trens.join(', '))}</span></div></div>`).join('');
+  for (const el of cont.querySelectorAll('.acc')) el.onclick = () => {
+    const x = a[Number(el.dataset.i)];
+    if (jugant) { jugant = false; $('btnPlay').innerHTML = '▶ Reprodueix'; }
+    anarA(x.t, false);
+    segueix = x.trens[0]; $('selSegueix').value = segueix; vista.w = ESC.W / 3.4; dibuixaAnimat();
+    $('cardMapa').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+}
+function dibuixaEsdeveniments() {
+  const inc = ['accident', 'avaria', 'rebutjada', 'missatger'];
+  const ev = mon.esdeveniments.filter(e => filtreEv === 'tot' || (filtreEv === 'incidencies' ? inc.includes(e.tipus) : e.tipus !== 'rellotge')).slice().reverse();
+  $('esdeveniments').innerHTML = ev.length
+    ? ev.map(e => `<div class="ev ${e.tipus}"><span class="h">${fmt(e.t)}</span><span class="i" title="${NOM_EV[e.tipus] || e.tipus}">${ICONA_EV[e.tipus] || '•'}</span><span>${escH(e.text)}</span></div>`).join('')
+    : '<p class="nota">Encara no ha passat res amb aquest filtre.</p>';
+}
+function dibuixaTelegrames() {
+  const ara = mon.ultimMinut, files = [];
+  if (filtreTel !== 'missatgers') for (const t of mon.telegrames) {
+    const cami = !t.perdut && t.tArribada > ara;
+    if (filtreTel === 'perduts' && !t.perdut) continue;
+    if (filtreTel === 'transit' && !cami) continue;
+    files.push({ t: t.tEnviament, id: t.id, cls: t.perdut ? 'perdut' : cami ? 'entransit' : '',
+      cel: [fmt(t.tEnviament), fmt(t.tArribada), t.de === 'central' ? '🏢 Central' : '🚉 ' + t.de, t.a === 'central' ? '🏢 Central' : '🚉 ' + t.a, '📨', escH(t.text)],
+      estat: t.perdut ? '<span class="etq perdut">PERDUT</span>' : cami ? '<span class="etq cami">en camí</span>' : '<span class="etq ok">lliurat</span>' });
+  }
+  if (filtreTel !== 'perduts') for (const ms of mon.missatgers) {
+    const lliurat = ms.arribat && ms.tArribada <= ara;
+    if (filtreTel === 'transit' && lliurat) continue;
+    files.push({ t: ms.tEnviament, id: ms.id, cls: lliurat ? '' : 'entransit',
+      cel: [fmt(ms.tEnviament), fmt(ms.tArribada), '🚉 ' + ms.de, '🚉 ' + ms.a, '🚶', lliurat ? escH(ms.text) : `(caminant pel tram ${ms.tram}, km ${fmtKm(ms.km)})`],
+      estat: lliurat ? '<span class="etq ok">lliurat</span>' : '<span class="etq cami">a peu</span>' });
+  }
+  files.sort((a, b) => b.t - a.t || b.id - a.id);
+  $('telegrames').innerHTML = files.length
+    ? `<table><thead><tr><th>Enviat</th><th>Arriba</th><th>Remitent</th><th>Destinatari</th><th></th><th>Text exacte</th><th>Estat</th></tr></thead><tbody>${files.map(f => `<tr class="${f.cls}">${f.cel.map(c => `<td>${c}</td>`).join('')}<td class="etiqueta">${f.estat}</td></tr>`).join('')}</tbody></table>`
+    : '<p class="nota">No hi ha res amb aquest filtre.</p>';
+}
+
+/* Llibretes: es mostren tal com són */
+const LLISTES_QUE_CREIXEN = new Set(['ordresRebudes', 'ordresDonades', 'confirmacions', 'arribadesVistes', 'sortidesVistes', 'ajustosRellotge',
+  'temporitzadors', 'missatgersEnviats', 'papersRebuts', 'notes', 'registre', 'llibretaTelegrames', 'sortidesDonades', 'movimentsAgulla', 'ordresVistes']);
+function valorHTML(v, clau) {
+  if (v === null || v === undefined || v === '') return '<span class="buit">—</span>';
+  if (typeof v === 'boolean') return v ? 'sí' : 'no';
+  if (typeof v !== 'object') return escH(v);
+  if (Array.isArray(v)) {
+    if (!v.length) return '<span class="buit">(buit)</span>';
+    const files = LLISTES_QUE_CREIXEN.has(clau) ? v.slice().reverse() : v;
+    if (files.every(x => x && typeof x === 'object' && !Array.isArray(x))) {
+      const cols = [...new Set(files.flatMap(x => Object.keys(x)))];
+      return `<table><thead><tr>${cols.map(c => `<th>${escH(c)}</th>`).join('')}</tr></thead><tbody>${files.map(x => `<tr>${cols.map(c => `<td>${valorHTML(x[c], c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    }
+    return `<ul class="llista">${files.map(x => `<li>${valorHTML(x)}</li>`).join('')}</ul>`;
+  }
+  const claus = Object.keys(v);
+  if (!claus.length) return '<span class="buit">(buit)</span>';
+  const vals = claus.map(k => v[k]);
+  if (vals.every(x => x && typeof x === 'object' && !Array.isArray(x) && Object.values(x).every(y => y === null || typeof y !== 'object'))) {
+    const cols = [...new Set(vals.flatMap(x => Object.keys(x)))];
+    return `<table><thead><tr><th></th>${cols.map(c => `<th>${escH(c)}</th>`).join('')}</tr></thead><tbody>${claus.map(k => `<tr><th>${escH(k)}</th>${cols.map(c => `<td>${valorHTML(v[k][c], c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  }
+  return `<table class="obj"><tbody>${claus.map(k => `<tr><th>${escH(k)}</th><td>${valorHTML(v[k], k)}</td></tr>`).join('')}</tbody></table>`;
+}
+function caixa(icona, titolText, rol, cos) { return `<div class="llibreta"><h3><span>${icona}</span>${escH(titolText)}${rol ? `<span class="rol">${escH(rol)}</span>` : ''}</h3><div class="cos">${cos}</div></div>`; }
+function taulaTramsPissarra(P) {
+  let h = '<table><thead><tr><th>Tram</th><th>Via</th><th>Últim tren assignat</th><th>Ha arribat?</th></tr></thead><tbody>';
+  for (const t of Object.keys(P.trams)) for (const v of Object.keys(P.trams[t])) {
+    const x = P.trams[t][v];
+    h += `<tr><td>${t}</td><td>${v === 'U' ? 'única' : v}</td><td>${escH(x.ultim || '—')}</td><td>${x.ultim ? (x.arribat ? '<span class="etq ok">sí</span>' : '<span class="etq perdut">no</span>') : '—'}</td></tr>`;
+  }
+  return h + '</tbody></table>';
+}
+function taulaEstacionsPissarra(P) {
+  let h = '<table><thead><tr><th>Estació</th><th>Via</th><th>Què creu la central</th></tr></thead><tbody>';
+  for (const e of Object.keys(P.estacions)) for (const v of Object.keys(P.estacions[e])) {
+    const x = P.estacions[e][v];
+    h += `<tr><td>${e}</td><td>${v === 'M' ? 'M (morta)' : v}</td><td>${x.estat === 'lliure' ? 'lliure' : `<b>${escH(x.estat)}</b> per ${escH(x.tren)}`}</td></tr>`;
+  }
+  return h + '</tbody></table>';
+}
+function taulaRutes(P) {
+  const ids = Object.keys(P.rutes);
+  if (!ids.length) return '<span class="buit">(cap)</span>';
+  const amb = CONFIG.REENVIAR_SI_NO_RESPOSTA_MIN !== null;
+  return '<table><thead><tr><th>Tren</th><th>De → a</th><th>Via a S</th><th>Tram</th><th>Via Z</th><th>H</th><th>Assignada</th><th>Agulles a punt (S · T)</th><th>Pot sortir</th>' + (amb ? '<th>Últims enviaments</th>' : '') + '</tr></thead><tbody>' +
+    ids.map(X => { const r = P.rutes[X]; return `<tr><td>${escH(X)}</td><td>${r.de} → ${r.a}</td><td>${escH(r.viaS)}</td><td>${r.tram} ${r.viaTram === 'U' ? 'única' : 'via ' + r.viaTram}</td><td>${escH(r.viaZ)}</td><td>${r.H}</td><td>${r.assignada}</td><td>${r.de}: ${r.confirmacions[r.de] || 'no'} · ${r.a}: ${r.confirmacions[r.a] || 'no'}</td><td>${r.potSortir || '—'}</td>` + (amb ? `<td>${r.enviatS} · ${r.enviatT} · ${r.enviatPotSortir || '—'}</td>` : '') + '</tr>'; }).join('') + '</tbody></table>';
+}
+function dibuixaPestanyes() {
+  const p = [['central', '🏢 Central']].concat(ORDRE_ESTACIONS.map(e => [e, '🚉 Estació ' + e]), [['maquinistes', '🚂 Maquinistes']]);
+  $('tabsLlibretes').innerHTML = p.map(([id, nom]) => `<button type="button" role="tab" data-p="${id}" aria-selected="${id === pestanya}">${nom}</button>`).join('');
+  for (const b of $('tabsLlibretes').querySelectorAll('button')) b.onclick = () => { pestanya = b.dataset.p; dibuixaPestanyes(); dibuixaLlibretes(); };
+}
+function dibuixaLlibretes() {
+  const m = mon, A = m.actorsPerId, cont = $('llibretes');
+  if (pestanya === 'central') {
+    const c = A.central;
+    cont.innerHTML = '<div class="llibretes-grid">' + caixa('🗺️', 'Pissarra · vies dels trams', 'central', taulaTramsPissarra(c.pissarra)) + caixa('🗺️', 'Pissarra · vies de les estacions', 'central', taulaEstacionsPissarra(c.pissarra)) +
+        caixa('⏳', 'Pissarra · cua de sol·licituds', 'central', valorHTML(c.pissarra.cua, 'cua')) + caixa('🔧', 'Pissarra · rutes en preparació', 'central', taulaRutes(c.pissarra)) +
+        caixa('📝', 'Pissarra · notes', 'central', valorHTML(c.pissarra.notes, 'notes')) + caixa('🕐', "Llibreta d'horaris", 'central', valorHTML(c.llibretaHoraris, 'llibretaHoraris')) +
+        caixa('📨', 'Llibreta de telegrames', 'central', valorHTML(c.llibretaTelegrames, 'llibretaTelegrames')) + '</div>' +
+        `<details style="margin-top:10px"><summary class="nota">Coneixement fix dels actors (el mateix per a tots, congelat: mapa, horari en minuts des de mitjanit, mercaderies i paràmetres del protocol)</summary>${valorHTML(c.coneixement)}</details>`;
+  } else if (pestanya === 'maquinistes') {
+    cont.innerHTML = '<div class="maquinistes">' + TRENS_IDS.map(id => {
+      const d = A['maquinista-' + id], tr = m.trens[id];
+      return `<div class="maq"><svg viewBox="-50 -30 100 36" data-tren="${id}" aria-hidden="true"></svg><div><div class="nom">${id}</div><div class="estat">${escH(d.llibreta.estat)}</div><div class="estat">Ha vist: ${d.llibreta.ordresVistes.length ? escH(d.llibreta.ordresVistes.map(o => o.estacio).join(', ')) : '—'}</div>${tr.accidentat ? '<span class="etq perdut">accidentat</span>' : tr.avariat ? '<span class="etq cami">avariat</span>' : ''}</div></div>`;
+    }).join('') + '</div>';
+    for (const svg of cont.querySelectorAll('svg[data-tren]')) { const tr = m.trens[svg.dataset.tren]; minitren(svg, tr.tipus, tr.sentit); }
+  } else {
+    const e = pestanya;
+    cont.innerHTML = '<div class="llibretes-grid">' + caixa('🎩', `Cap d'estació ${e}`, 'cap', valorHTML(A['cap-' + e].llibreta)) +
+        caixa('🔧', `Operari d'agulles ${e}`, 'operari', valorHTML(A['operari-' + e].llibreta)) + caixa('🚩', `Persona de banderes ${e}`, 'banderes', valorHTML(A['banderes-' + e].llibreta)) + '</div>';
+  }
+}
+
+/* Avaluació dels 6 escenaris */
+function mesura(n, total) { let h = '<span class="mesura" aria-hidden="true">'; for (let i = 0; i < total; i++) h += `<i class="${i < n ? 'ple' : ''}"></i>`; return h + '</span>'; }
+function taulaAvaluacio(titolText, files) {
+  const total = files.reduce((s, r) => s + r.accidents.length, 0);
+  return `<div class="aval-protocol"><h3>${escH(titolText)}</h3><span class="insignia ${total ? 'mal' : 'zero'}">${total} accident${total === 1 ? '' : 's'}</span></div>` +
+    '<table class="aval-taula"><thead><tr><th>Escenari</th><th>Accidents (tipus · lloc · hora · trens)</th><th>Viatgers arribats (de 8)</th><th>Retard mitjà (trens a la mitjana)</th><th>Mercaderies arribats (de 2)</th></tr></thead><tbody>' +
+    files.map(r => `<tr><td><b>${r.escenari}.</b> ${escH(r.nom)}</td><td class="accs"><span class="insignia ${r.accidents.length ? 'mal' : 'zero'}">${r.accidents.length}</span> ${r.accidents.length ? '<ul class="llista">' + r.accidents.map(a => `<li>${escH(textAccident(a))}</li>`).join('') + '</ul>' : 'cap'}</td>` +
+      `<td>${mesura(r.viatgersArribats, r.viatgersTotal)}<b>${r.viatgersArribats}</b>/8</td><td>${escH(textRetard(r))}</td><td>${mesura(r.mercaderiesArribats, r.mercaderiesTotal)}<b>${r.mercaderiesArribats}</b>/2</td></tr>`).join('') + '</tbody></table>';
+}
+function avalua() {
+  if (jugant) { jugant = false; $('btnPlay').innerHTML = '▶ Reprodueix'; }
+  $('avaluacio').innerHTML = '<p class="nota">Avaluant els 6 escenaris…</p>';
+  $('avaluacioWrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  setTimeout(() => {
+    const t0 = performance.now(), r = avaluaTots(), ms = Math.round(performance.now() - t0);
+    const cfg = ['TEMPS_CONVENI_MIN', 'SINCRONITZACIO_CADA_MIN', 'REENVIAR_SI_NO_RESPOSTA_MIN'].map(k => `${k} = ${CONFIG[k]}`).join(' · ');
+    $('avaluacio').innerHTML = taulaAvaluacio('Protocol nostre', r) +
+      `<p class="nota">06:30–12:30, sense animació. Retard mitjà = mitjana de (arribada real − arribada de l'horari) a l'estació final dels viatgers que hi arriben. ${escH(cfg)}. (${ms} ms)</p>`;
+  }, 40);
+}
+
+
+/* ---------- UI-INICI: controls, dreceres de teclat i arrencada ---------- */
+function actualitzaTot(complet) {
+  actualitzaMinut();
+  dibuixaAnimat();
+  actualitzaLiniaTemps();
+  $('horaReal').textContent = fmt(mon.ultimMinut) + (mon.acabat ? ' · fi' : '');
+  const ara = performance.now();
+  if (complet || ara - darrerPanells > 350) { dibuixaGrafic(); dibuixaPanells(); darrerPanells = ara; }
+}
+function dibuixaLlegenda() {
+  const ll = $('llegenda');
+  const mostra = (svgInterior, text) => `<span><svg width="30" height="16" viewBox="-15 -12 30 16" aria-hidden="true">${svgInterior}</svg>${text}</span>`;
+  ll.innerHTML = [
+    mostra(`<rect x="-13" y="-9" width="26" height="8" rx="2" fill="${COLOR.V}"/><circle cx="-7" cy="0" r="2" fill="#a3271f"/><circle cx="7" cy="0" r="2" fill="#a3271f"/>`, 'tren de viatgers'),
+    mostra(`<rect x="-13" y="-9" width="26" height="8" rx="1" fill="#b5561f"/><circle cx="-7" cy="0" r="2" fill="#a3271f"/><circle cx="7" cy="0" r="2" fill="#a3271f"/>`, 'tren de mercaderies'),
+    mostra(`<path d="M0 -11 L7 1 L-7 1 Z" fill="#ffd400" stroke="#7a5a00"/>`, 'avariat'),
+    mostra(`<path d="${estrella(9, 9, 4)}" fill="#ffb300" stroke="${COLOR.perill}" transform="translate(0 -4)"/>`, 'accident'),
+    mostra(`<path d="M-12 0 C-4 0 -4 -8 4 -8" fill="none" stroke="#ffd24a" stroke-width="3"/><circle cx="-12" cy="0" r="2.5" fill="#1d2124"/>`, 'agulla (taronja: s\'ha mogut)'),
+    mostra(`<line x1="-4" y1="2" x2="-4" y2="-11" stroke="#5b4630"/><path d="M-4 -11 L7 -8 L-4 -5 Z" fill="${COLOR.verd}"/>`, 'bandera endavant / atura'),
+    mostra(`<circle cx="0" cy="-4" r="6.5" fill="#fffaf0" stroke="${COLOR.perill}" stroke-width="2"/>`, 'rellotge que no marca l\'hora real'),
+    mostra(`<rect x="-7" y="-9" width="14" height="9" rx="1" fill="#fffaf0" stroke="#6b5a3e"/><path d="M-7 -9 L0 -4 L7 -9" fill="none" stroke="#6b5a3e"/>`, 'telegrama pel fil'),
+    mostra(`<line x1="-13" y1="-4" x2="13" y2="-4" stroke="${COLOR.perill}" stroke-width="2" stroke-dasharray="4 3"/>`, 'línia de telègraf caiguda'),
+    mostra(`<circle cx="0" cy="-9" r="2.5" fill="#e9c9a3"/><rect x="-3" y="-6" width="6" height="6" rx="2" fill="${COLOR.violeta}"/>`, 'missatger a peu'),
+  ].join('');
+}
+function triaFiltre(contenidor, valor) { for (const b of $(contenidor).querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.f === valor)); }
+function inicia() {
+  $('selEscenari').innerHTML = DADES.escenaris.map(e => `<option value="${e.id}">${e.id}. ${escH(e.nom)}</option>`).join('');
+  $('selEscenari').onchange = reinicia;
+  $('btnReinicia').onclick = reinicia;
+  $('btnPas1').onclick = () => avanca(1, true);
+  $('btnPas10').onclick = () => avanca(10, false);
+  $('btnPlay').onclick = () => (jugant ? atura() : juga());
+  $('btnFinal').onclick = () => avanca(1e6, false);
+  $('btnAvalua').onclick = avalua;
+  $('btnAvalua2').onclick = avalua;
+  $('velocitat').oninput = () => { $('velText').textContent = $('velocitat').value + ' min/s'; };
+  for (const b of $('filtreEv').querySelectorAll('button')) b.onclick = () => { filtreEv = b.dataset.f; triaFiltre('filtreEv', filtreEv); dibuixaEsdeveniments(); };
+  for (const b of $('filtreTel').querySelectorAll('button')) b.onclick = () => { filtreTel = b.dataset.f; triaFiltre('filtreTel', filtreTel); dibuixaTelegrames(); };
+  document.addEventListener('keydown', ev => {
+    const etiqueta = ev.target && ev.target.tagName;
+    if (['INPUT', 'SELECT', 'TEXTAREA'].includes(etiqueta) || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    if (ev.key === ' ' && etiqueta !== 'BUTTON') { ev.preventDefault(); jugant ? atura() : juga(); }
+    else if (ev.key === 'ArrowRight') { ev.preventDefault(); avanca(ev.shiftKey ? 10 : 1, !ev.shiftKey); }
+    else if (ev.key === 'End') { ev.preventDefault(); avanca(1e6, false); }
+    else if (ev.key === 'Home') { ev.preventDefault(); reinicia(); }
+  });
+  construeixEscena();
+  preparaTelegraf();
+  preparaCamera();
+  preparaLiniaTemps();
+  preparaGrafic();
+  minitren($('logo'), 'V', 'est');
+  const ic = $('iconaRellotge');
+  S('circle', { r: 19, fill: '#f7efd9' }, ic);
+  RELL.icona = creaRellotge(ic, 0, 0, 15);
+  dibuixaLlegenda();
+  dibuixaPestanyes();
+  aplicaVista();
+  reinicia();
+}
+inicia();
+
+</script>
+</body>
+</html>
